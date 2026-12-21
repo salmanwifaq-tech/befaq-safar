@@ -425,7 +425,7 @@ nav button.on{color:var(--green);font-weight:800}
         <div class="section" style="margin-top:0">রিপোর্ট বের করুন</div>
         <label for="reportName">কার রিপোর্ট</label>
         <div class="suggest">
-          <input id="reportName" autocomplete="off">
+          <input id="reportName" autocomplete="off" readonly>
           <div class="suggest-list" id="reportNameSuggest"></div>
         </div>
         <div class="grid2">
@@ -467,8 +467,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-21-cte-13';
-var CODE_EXPECTED_VERSION = '2026-12-21-cte-12';
+var APP_VERSION = '2026-12-21-cte-14';
+var CODE_EXPECTED_VERSION = '2026-12-21-cte-14';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য খাবার'];
@@ -502,31 +502,153 @@ var REGIONS = ['খুলনা, বাগেরহাট, সাতক্ষী
 var ALIASES = {'dhaka':'ঢাকা অফিস','sayedabad':'সায়েদাবাদ','gabtoli':'গাবতলী','mohakhali':'মহাখালী','kamalapur':'কমলাপুর রেলস্টেশন','sadarghat':'সদরঘাট','gulistan':'গুলিস্তান','mirpur':'মিরপুর','uttara':'উত্তরা','airport':'এয়ারপোর্ট','gazipur':'গাজীপুর','narayanganj':'নারায়ণগঞ্জ','savar':'সাভার','chattogram':'চট্টগ্রাম','chittagong':'চট্টগ্রাম','cumilla':'কুমিল্লা','comilla':'কুমিল্লা','feni':'ফেনী','noakhali':'নোয়াখালী','chandpur':'চাঁদপুর','khulna':'খুলনা','jashore':'যশোর','jessore':'যশোর','kushtia':'কুষ্টিয়া','rajshahi':'রাজশাহী','bogura':'বগুড়া','bogra':'বগুড়া','pabna':'পাবনা','sirajganj':'সিরাজগঞ্জ','rangpur':'রংপুর','dinajpur':'দিনাজপুর','sylhet':'সিলেট','barishal':'বরিশাল','barisal':'বরিশাল','mymensingh':'ময়মনসিংহ','tangail':'টাঙ্গাইল','faridpur':'ফরিদপুর','kishoreganj':'কিশোরগঞ্জ','jamalpur':'জামালপুর','satkhira':'সাতক্ষীরা','bagerhat':'বাগেরহাট','benapole':'বেনাপোল','mawa':'মাওয়া','bhairab':'ভৈরব'};
 
 // ---------- state ----------
+// প্রতি পরিচয়ের (নাম+ফোন) আলাদা বাক্স: একই ফোনে অন্য জন ঢুকলে
+// আগের জনের ভাউচার/হিসাব/সাজেশন কিছুই দেখা বা ব্যবহার করা যাবে না।
+// আগের জনের বাকি হিসাব তার বাক্সেই থাকে; সে আবার ঢুকলে ফিরে পায়।
 function defaultState(){
   return { name:'', phone:'', knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
            settings:{endpointUrl:''}, codeVersion:'', lastSyncAt:'', lastSyncError:'',
            pendingRegister:false, lastVehicle:'রিকশা', vehicles:null,
            area:null, areaCache:null, pendingPlaces:[] };
 }
+function normIdentityName(name){
+  return String(name||'').trim().replace(/\s+/g,' ');
+}
+function identityKey(name, phone){
+  name = normIdentityName(name); phone = normPhone(phone);
+  if(name && phone) return 'id:' + phone + '|' + name;
+  if(name) return 'name:' + name;
+  return 'anon';
+}
+function normalizeBucket(b){
+  var out = Object.assign(defaultState(), (b && typeof b==='object') ? b : {});
+  if(!Array.isArray(out.entries)) out.entries = [];
+  if(!Array.isArray(out.vouchers)) out.vouchers = [];
+  out.name = normIdentityName(out.name);
+  out.phone = typeof out.phone === 'string' ? normPhone(out.phone) : '';
+  out.knownNames = out.name ? [out.name] : [];
+  if(!out.settings || typeof out.settings!=='object') out.settings = {endpointUrl:''};
+  if(!out.area || typeof out.area!=='object') out.area = null;
+  if(!Array.isArray(out.areaCache)) out.areaCache = null;
+  if(!Array.isArray(out.pendingPlaces)) out.pendingPlaces = [];
+  return out;
+}
+var buckets = {};
+var activeKey = 'anon';
 var state = defaultState();
-try{
-  var raw = localStorage.getItem(LS_KEY);
-  if(raw){ var parsed = JSON.parse(raw); if(parsed && typeof parsed==='object'){ state = Object.assign(defaultState(), parsed); } }
-}catch(e){}
-if(!Array.isArray(state.entries)) state.entries = [];
-if(!Array.isArray(state.vouchers)) state.vouchers = [];
-if(!Array.isArray(state.knownNames)) state.knownNames = [];
-if(typeof state.phone !== 'string') state.phone = '';
-if(!state.settings || typeof state.settings!=='object') state.settings = {endpointUrl:''};
-if(!state.area || typeof state.area!=='object') state.area = null;
-if(!Array.isArray(state.areaCache)) state.areaCache = null;
-if(!Array.isArray(state.pendingPlaces)) state.pendingPlaces = [];
+buckets[activeKey] = state;
+function bucketIsEmpty(b){
+  return !b || ((!b.entries || !b.entries.length) && (!b.vouchers || !b.vouchers.length));
+}
+// পুরনো এক-বাক্স ডাটায় অন্য নামের হিসাব থাকলে সেগুলো সেই নামের
+// আলাদা বাক্সে সরিয়ে দেওয়া হয় — মুছে নয়, লুকিয়ে রাখা হয়।
+function partitionBucket(b){
+  if(!b) return;
+  var owner = normIdentityName(b.name);
+  var voucherOwner = {};
+  b.vouchers.forEach(function(v){ voucherOwner[v.id] = normIdentityName(v.name); });
+  function moveTo(name, kind, item){
+    if(!name) return;
+    var key = identityKey(name, '');
+    if(!buckets[key]){ buckets[key] = normalizeBucket({name:name}); }
+    buckets[key][kind].push(item);
+  }
+  b.vouchers = b.vouchers.filter(function(v){
+    var vn = normIdentityName(v.name);
+    if(owner && vn === owner) return true;
+    if(!owner && !vn) return true;
+    moveTo(vn, 'vouchers', v);
+    return false;
+  });
+  b.entries = b.entries.filter(function(e){
+    var en = normIdentityName(e.name) || voucherOwner[e.voucherId] || '';
+    if(owner && en === owner) return true;
+    if(!owner && !en) return true;
+    if(en) e.name = en;
+    moveTo(en, 'entries', e);
+    return false;
+  });
+  if(b.currentVoucherId && !b.vouchers.some(function(v){ return v.id===b.currentVoucherId; })){
+    b.currentVoucherId = '';
+  }
+}
+function loadStoredState(raw){
+  if(!raw) return false;
+  var parsed = JSON.parse(raw);
+  if(!parsed || typeof parsed !== 'object') return false;
+  buckets = {};
+  if(parsed.buckets && typeof parsed.buckets === 'object'){
+    Object.keys(parsed.buckets).forEach(function(k){
+      buckets[k] = normalizeBucket(parsed.buckets[k]);
+    });
+    activeKey = (parsed.activeKey && buckets[parsed.activeKey])
+      ? parsed.activeKey : Object.keys(buckets)[0];
+  } else {
+    // পুরনো ফরম্যাট: একটাই state ছিল — বর্তমান পরিচয়ের বাক্সে যায়।
+    var b = normalizeBucket(parsed);
+    activeKey = identityKey(b.name, b.phone);
+    buckets[activeKey] = b;
+  }
+  if(!activeKey || !buckets[activeKey]){
+    activeKey = 'anon';
+    buckets[activeKey] = defaultState();
+  }
+  state = buckets[activeKey];
+  Object.keys(buckets).forEach(function(k){ partitionBucket(buckets[k]); });
+  state = buckets[activeKey];
+  return true;
+}
+try{ loadStoredState(localStorage.getItem(LS_KEY)); }catch(e){}
 
 function uid(prefix){
   return (prefix||'e') + Date.now().toString(36) + Math.random().toString(36).slice(2,9);
 }
 function persist(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  buckets[activeKey] = state;
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({ v:2, activeKey:activeKey, buckets:buckets }));
+  }catch(e){}
+}
+// পরিচয় বদল: আগের বাক্স লুকিয়ে থাকে, নতুন জনের নিজের বাক্স খোলে।
+// শুধু নাম ছিল, এখন ফোন যোগ হচ্ছে — একই নাম হলে বাক্সটাই এগিয়ে যায়।
+function switchIdentity(name, phone){
+  name = normIdentityName(name); phone = normPhone(phone);
+  var key = identityKey(name, phone);
+  if(key === activeKey){
+    state.name = name; state.phone = phone; state.knownNames = [name];
+    persist();
+    return false;
+  }
+  var prev = state;
+  if(prev.name === name && !prev.phone && bucketIsEmpty(buckets[key])){
+    delete buckets[activeKey];
+    activeKey = key;
+    state = prev;
+    state.name = name; state.phone = phone; state.knownNames = [name];
+  } else {
+    buckets[activeKey] = prev;
+    if(!buckets[key]){
+      buckets[key] = normalizeBucket({
+        settings: prev.settings, codeVersion: prev.codeVersion,
+        areaCache: prev.areaCache
+      });
+    }
+    activeKey = key;
+    state = buckets[key];
+    state.name = name; state.phone = phone; state.knownNames = [name];
+    if(!state.settings.endpointUrl && prev.settings.endpointUrl){
+      state.settings = prev.settings;
+    }
+    if(!state.codeVersion) state.codeVersion = prev.codeVersion;
+    if(!state.areaCache) state.areaCache = prev.areaCache;
+  }
+  partitionBucket(state);
+  reportData = null;
+  viewingVoucherId = '';
+  editingId = null;
+  homeFormFor = '';
+  persist();
+  return true;
 }
 
 // Old-format migration: same localStorage key, pending entries keep their
@@ -547,6 +669,8 @@ function rememberVehicle(name){
   return true;
 }
 function migrate(){
+  partitionBucket(state);
+  state.knownNames = state.name ? [state.name] : [];
   if(state.sheetVersion && !state.codeVersion) state.codeVersion = state.sheetVersion;
   delete state.sheetVersion;
   state.settings = { endpointUrl: state.settings.endpointUrl || '' };
@@ -607,7 +731,14 @@ function migrate(){
 
 window.addEventListener('storage', function(ev){
   if(ev.key===LS_KEY && ev.newValue){
-    try{ var p = JSON.parse(ev.newValue); if(p && Array.isArray(p.entries)){ state = Object.assign(defaultState(), p); migrate(); renderAll(); } }catch(e){}
+    try{
+      if(loadStoredState(ev.newValue)){
+        migrate();
+        reportData = null; viewingVoucherId = ''; editingId = null; homeFormFor = '';
+        renderAll();
+        if(state.name && state.phone) go('home'); else openNameScreen();
+      }
+    }catch(e){}
   }
 });
 
@@ -745,7 +876,9 @@ function amountWords(n){
 
 // ---------- vouchers & entries ----------
 function voucherById(id){
-  return state.vouchers.filter(function(v){ return v.id===id; })[0] || null;
+  return state.vouchers.filter(function(v){
+    return v.id===id && normIdentityName(v.name)===state.name;
+  })[0] || null;
 }
 function currentVoucher(){
   var v = voucherById(state.currentVoucherId);
@@ -756,10 +889,16 @@ function myVouchers(){
     .sort(function(a,b){ return String(a.createdAt) < String(b.createdAt) ? 1 : -1; });
 }
 function voucherEntries(voucherId){
-  return state.entries.filter(function(e){ return e.voucherId===voucherId && !e.deleted; });
+  if(!voucherById(voucherId)) return [];
+  return state.entries.filter(function(e){
+    return e.voucherId===voucherId && !e.deleted && normIdentityName(e.name)===state.name;
+  });
 }
 function myEntries(name){
-  return state.entries.filter(function(e){ return e.name===name && !e.deleted; });
+  if(normIdentityName(name) !== state.name) return [];
+  return state.entries.filter(function(e){
+    return normIdentityName(e.name)===state.name && !e.deleted;
+  });
 }
 function sortEntries(list){
   return list.slice().sort(function(a,b){
@@ -771,8 +910,10 @@ function sortEntries(list){
 }
 function pendingCount(){
   return state.pendingPlaces.length
-    + state.entries.filter(function(e){ return e.syncState!=='synced'; }).length
-    + state.vouchers.filter(function(v){ return v.syncState!=='synced'; }).length
+    + state.entries.filter(function(e){
+        return normIdentityName(e.name)===state.name && e.syncState!=='synced'; }).length
+    + state.vouchers.filter(function(v){
+        return normIdentityName(v.name)===state.name && v.syncState!=='synced'; }).length
     + (state.pendingRegister ? 1 : 0);
 }
 function lastPlace(){
@@ -1558,7 +1699,7 @@ $('#areaBackBtn').addEventListener('click', function(){ renderHome(); go('home')
 function norm(s){ return String(s||'').trim().toLowerCase().replace(/য়/g,'য়').replace(/\s+/g,''); }
 function recentPlaces(){
   var seen = {}, out = [];
-  sortEntries(state.entries.filter(function(e){ return !e.deleted; })).reverse().forEach(function(e){
+  sortEntries(myEntries(state.name)).reverse().forEach(function(e){
     [e.to, e.from].forEach(function(p){
       if(p && !seen[p]){ seen[p]=1; out.push(p); }
     });
@@ -1614,7 +1755,7 @@ function placeMatches(query){
 function regionMatches(query){
   var q = norm(query);
   var mine = [];
-  state.vouchers.forEach(function(v){ if(v.region && v.region!=='—' && mine.indexOf(v.region)<0) mine.push(v.region); });
+  myVouchers().forEach(function(v){ if(v.region && v.region!=='—' && mine.indexOf(v.region)<0) mine.push(v.region); });
   var pool = mine.concat(REGIONS.filter(function(r){ return mine.indexOf(r)<0; }));
   return pool.filter(function(r){ return !q || norm(r).indexOf(q)>=0; })
     .slice(0,8).map(function(r){ return {name:r, tag: mine.indexOf(r)>=0 ? 'আগের অঞ্চল' : ''}; });
@@ -1649,11 +1790,7 @@ function attachSuggest(input, listEl, getItems){
   input.addEventListener('blur', function(){ setTimeout(function(){ listEl.classList.remove('show'); }, 180); });
 }
 function nameMatches(query){
-  var q = norm(query);
-  return state.knownNames
-    .filter(function(n){ return !q || norm(n).indexOf(q)>=0; })
-    .slice(0,8)
-    .map(function(n){ return {name:n, tag:'আগের নাম'}; });
+  return []; // অন্য কারো নাম সাজেশনে আসবে না
 }
 attachSuggest($('#fromInput'), $('#fromSuggest'), placeMatches);
 attachSuggest($('#toInput'), $('#toSuggest'), placeMatches);
@@ -1661,7 +1798,7 @@ attachSuggest($('#regionInput'), $('#regionSuggest'), regionMatches);
 function voucherFieldMatches(field){
   return function(query){
     var q = norm(query); var out = [];
-    state.vouchers.forEach(function(v){
+    myVouchers().forEach(function(v){
       var val = v[field];
       if(val && out.indexOf(val)<0 && (!q || norm(val).indexOf(q)>=0)) out.push(val);
     });
@@ -1686,19 +1823,13 @@ function validPhone(p){
   return /^01[3-9]\d{8}$/.test(normPhone(p));
 }
 function renderKnownNames(){
-  var wrap = $('#knownNamesWrap');
-  if(!state.knownNames.length){ wrap.style.display='none'; return; }
-  wrap.style.display='block';
-  $('#knownNames').innerHTML = state.knownNames.map(function(n){
-    return '<button type="button" class="chip'+(n===state.name?' on':'')+'" data-name="'+esc(n)+'">'+esc(n)+'</button>';
-  }).join('');
-  $$('#knownNames .chip').forEach(function(ch){
-    ch.addEventListener('click', function(){ $('#nameInput').value = ch.dataset.name; });
-  });
+  // আগের জনের নামও দেখানো হবে না — প্রত্যেকে নিজের নাম লিখবে।
+  $('#knownNamesWrap').style.display = 'none';
+  $('#knownNames').innerHTML = '';
 }
 function openNameScreen(){
   $('#nameInput').value = state.name || '';
-  $('#phoneInput').value = state.phone || '';
+  $('#phoneInput').value = ''; // আগের জনের ফোন নম্বর দেখানো হবে না
   if(state.name && !state.phone){
     $('#nameTitle').textContent = 'আপনার ফোন নম্বর দিন';
     $('#nameIntro').innerHTML = 'এখন থেকে নামের সঙ্গে ফোন নম্বরও লাগবে।<br>নতুন ফোনে একই নাম ও ফোন নম্বর দিলে আগের হিসাব ফিরে আসবে।';
@@ -1712,60 +1843,66 @@ function openNameScreen(){
 }
 // সার্ভার থেকে আসা ভাউচার/হিসাব স্থানীয় ডাটার সঙ্গে মেলানো হয়।
 // ফোনে বাকি (pending) থাকা হিসাব কখনো হারায় না।
-function mergeRestored(data){
+function mergeRestored(data, bucket){
+  bucket = bucket || state;
+  if(!data || normIdentityName(data.name) !== bucket.name) return;
   var localV = {}, localE = {};
-  state.vouchers.forEach(function(v){ localV[v.id] = v; });
-  state.entries.forEach(function(e){ localE[e.id] = e; });
+  bucket.vouchers.forEach(function(v){ localV[v.id] = v; });
+  bucket.entries.forEach(function(e){ localE[e.id] = e; });
   (data.vouchers || []).forEach(function(sv){
+    if(normIdentityName(sv.name) !== bucket.name) return; // অন্যের ভাউচার নয়
     var lv = localV[sv.id];
     if(lv && lv.syncState !== 'synced') return;
-    var v = { id: sv.id, name: sv.name, division: sv.division||'', designation: sv.designation||'',
+    var v = { id: sv.id, name: bucket.name, division: sv.division||'', designation: sv.designation||'',
               region: sv.region||'—', purpose: sv.purpose||'', startDate: sv.startDate||todayStr(),
               finished: !!sv.finished, finishedAt: sv.finishedAt||'', nextSeq: 1,
               createdAt: sv.createdAt || sv.updatedAt || new Date().toISOString(),
               updatedAt: sv.updatedAt || '', syncState: 'synced' };
-    if(lv) state.vouchers[state.vouchers.indexOf(lv)] = v; else state.vouchers.push(v);
+    if(lv) bucket.vouchers[bucket.vouchers.indexOf(lv)] = v; else bucket.vouchers.push(v);
     localV[sv.id] = v;
   });
   (data.entries || []).forEach(function(se){
+    if(normIdentityName(se.name) !== bucket.name) return; // অন্যের হিসাব নয়
     var le = localE[se.id];
     if(le && le.syncState !== 'synced') return;
-    var e = { id: se.id, voucherId: se.voucherId||'', region: se.region||'', name: se.name || state.name,
+    var e = { id: se.id, voucherId: se.voucherId||'', region: se.region||'', name: bucket.name,
               type: se.type, date: se.date, time: se.time||'', seq: se.seq||0,
               from: se.from||'', to: se.to||'', vehicle: se.vehicle||'',
               foodType: se.foodType||'', amount: +se.amount||0, note: se.note||'',
               createdAt: se.createdAt || se.updatedAt || '', updatedAt: se.updatedAt||'',
               syncState: 'synced', deleted: false, everSynced: true };
-    if(le) state.entries[state.entries.indexOf(le)] = e; else state.entries.push(e);
+    if(le) bucket.entries[bucket.entries.indexOf(le)] = e; else bucket.entries.push(e);
     localE[se.id] = e;
   });
-  // ভাউচারের nextSeq ঠিক করা + চলমান ভাউচার বাছা
-  state.vouchers.forEach(function(v){
+  bucket.vouchers.forEach(function(v){
     var maxSeq = 0;
-    state.entries.forEach(function(e){
+    bucket.entries.forEach(function(e){
       if(e.voucherId===v.id && !e.deleted && e.seq > maxSeq) maxSeq = e.seq;
     });
     if(!v.nextSeq || v.nextSeq <= maxSeq) v.nextSeq = maxSeq + 1;
   });
-  var cur = voucherById(state.currentVoucherId);
-  if(!cur || cur.name !== state.name || cur.finished){
-    var open = state.vouchers.filter(function(v){ return v.name===state.name && !v.finished; })
-      .sort(function(a,b){ return String(a.createdAt) < String(b.createdAt) ? -1 : 1; });
-    state.currentVoucherId = open.length ? open[open.length-1].id : '';
+  var cur = bucket.vouchers.filter(function(v){ return v.id===bucket.currentVoucherId; })[0];
+  if(!cur || normIdentityName(cur.name) !== bucket.name || cur.finished){
+    var open = bucket.vouchers.filter(function(v){
+      return normIdentityName(v.name)===bucket.name && !v.finished;
+    }).sort(function(a,b){ return String(a.createdAt) < String(b.createdAt) ? -1 : 1; });
+    bucket.currentVoucherId = open.length ? open[open.length-1].id : '';
   }
-  homeFormFor = '';
+  if(bucket === state) homeFormFor = '';
   persist();
 }
 function restoreIdentity(){
   if(!isConfigured() || !state.name || !state.phone) return Promise.resolve(false);
-  return postToServer({action:'restore', name: state.name, phone: state.phone}).then(function(data){
-    mergeRestored(data);
-    state.pendingRegister = false;
-    state.lastSyncError = '';
-    persist(); renderAll();
+  var bucket = state;
+  return postToServer({action:'restore', name: bucket.name, phone: bucket.phone}).then(function(data){
+    mergeRestored(data, bucket); // মাঝখানে পরিচয় বদলালেও নিজের বাক্সেই যাবে
+    bucket.pendingRegister = false;
+    bucket.lastSyncError = '';
+    persist();
+    if(state === bucket) renderAll();
     return true;
   }).catch(function(err){
-    if(err && err.code === 'identity_mismatch'){
+    if(err && err.code === 'identity_mismatch' && state === bucket){
       toast('নাম বা ফোন নম্বর মিলছে না। আগের নাম ও ফোন নম্বর ঠিক করে দিন।');
     }
     return false;
@@ -1779,11 +1916,13 @@ $('#startBtn').addEventListener('click', function(){
   if(!phone){ showMsg('#nameMsg','আপনার ফোন নম্বর লিখুন।'); $('#phoneInput').focus(); return; }
   if(!validPhone(phone)){ showMsg('#nameMsg','ফোন নম্বরটা ঠিক করে লিখুন। যেমন: 01712345678'); $('#phoneInput').focus(); return; }
   showMsg('#nameMsg','');
-  if(state.knownNames.indexOf(name) < 0) state.knownNames.push(name);
-  state.name = name;
-  state.phone = phone;
+  if(identityKey(name, phone) !== activeKey && state.name && pendingCount()){
+    syncNow(false); // আগের জনের বাকি হিসাব পাঠানোর চেষ্টা; না গেলে তার বাক্সেই থাকবে
+  }
+  switchIdentity(name, phone);
   state.pendingRegister = true;
-  var open = state.vouchers.filter(function(v){ return v.name===name && !v.finished; });
+  var open = state.vouchers.filter(function(v){
+    return normIdentityName(v.name)===name && !v.finished; });
   state.currentVoucherId = open.length ? open[open.length-1].id : '';
   homeFormFor = '';
   persist();
@@ -1856,8 +1995,13 @@ function openFood(entry){
   showMsg('#foodMsg','');
   go('food');
 }
+function ownEntry(id){
+  return state.entries.filter(function(x){
+    return x.id===id && normIdentityName(x.name)===state.name;
+  })[0] || null;
+}
 function openEdit(id){
-  var e = state.entries.filter(function(x){ return x.id===id; })[0];
+  var e = ownEntry(id);
   if(!e) return;
   if(e.type==='travel') openTravel(e); else openFood(e);
 }
@@ -1875,7 +2019,7 @@ function baseEntry(old, type, date, amount, note){
     id: old ? old.id : uid('e'),
     voucherId: old ? old.voucherId : v.id,
     region: v ? v.region : (old ? old.region : ''),
-    name: old ? old.name : state.name,
+    name: state.name,
     type: type, date: date, time: old ? old.time : nowTimeStr(),
     seq: old ? old.seq : (v ? (v.nextSeq = (v.nextSeq||1), v.nextSeq++) : 1),
     amount: amount, note: note || '',
@@ -1896,7 +2040,7 @@ $('#saveTravelBtn').addEventListener('click', function(){
   if(!vehicle){ showMsg('#travelMsg','যানবাহনের নাম লিখুন।'); return; }
   if(!fare || fare<=0){ showMsg('#travelMsg','ভাড়া লিখুন। ভাড়া ছাড়া সেভ হবে না।'); $('#fareInput').focus(); return; }
   showMsg('#travelMsg','');
-  var old = editingId ? state.entries.filter(function(x){ return x.id===editingId; })[0] : null;
+  var old = editingId ? ownEntry(editingId) : null;
   var entry = baseEntry(old, 'travel', old ? old.date : todayStr(), fare, old ? (old.note||'') : '');
   entry.from = from; entry.to = to; entry.vehicle = vehicle; entry.foodType = '';
   state.lastVehicle = vehicle;
@@ -1912,7 +2056,7 @@ $('#saveFoodBtn').addEventListener('click', function(){
   var amount = parseAmount($('#foodAmount').value);
   if(!amount || amount<=0){ showMsg('#foodMsg','খাবারের খরচ লিখুন।'); $('#foodAmount').focus(); return; }
   showMsg('#foodMsg','');
-  var old = editingId ? state.entries.filter(function(x){ return x.id===editingId; })[0] : null;
+  var old = editingId ? ownEntry(editingId) : null;
   var entry = baseEntry(old, 'food', old ? old.date : todayStr(), amount, old ? (old.note||'') : '');
   entry.from = ''; entry.to = ''; entry.vehicle = ''; entry.foodType = selectedFood;
   rememberNewPlaces(entry.from, entry.to);
@@ -1923,7 +2067,7 @@ $('#saveFoodBtn').addEventListener('click', function(){
   syncNow(false);
 });
 function deleteEntry(id){
-  var e = state.entries.filter(function(x){ return x.id===id; })[0];
+  var e = ownEntry(id);
   if(!e) return;
   if(!window.confirm('এই হিসাবটা মুছে ফেলবেন?\n' + entryTitle(e) + ' — ' + money(e.amount))) return;
   if(e.syncState==='pending' && !e.everSynced){
@@ -2084,9 +2228,6 @@ function postToServer(payload){
         throw {reason:'ঠিক উত্তর আসেনি'};
       }
       if(data.version) state.codeVersion = data.version;
-      if(Array.isArray(data.names)){
-        data.names.forEach(function(n){ if(n && state.knownNames.indexOf(n)<0) state.knownNames.push(n); });
-      }
       if(!data.ok) throw {reason: friendlyError(data.error, data.message), code: data.error};
       return data;
     });
@@ -2098,22 +2239,30 @@ function postToServer(payload){
 function syncNow(manual){
   if(syncing) return Promise.resolve(false);
   if(!isConfigured()){ renderSyncBar(); return Promise.resolve(false); }
-  var pending = state.entries.filter(function(e){ return e.syncState!=='synced'; });
-  var pendingVouchers = state.vouchers.filter(function(v){ return v.syncState!=='synced'; });
-  if(!pending.length && !pendingVouchers.length && !state.pendingRegister && !state.pendingPlaces.length){
+  var bucket = state;
+  var pending = bucket.entries.filter(function(e){
+    return normIdentityName(e.name)===bucket.name && e.syncState!=='synced'; });
+  var pendingVouchers = bucket.vouchers.filter(function(v){
+    return normIdentityName(v.name)===bucket.name && v.syncState!=='synced'; });
+  var hasIdentity = !!(bucket.name && bucket.phone);
+  if(!hasIdentity && (pending.length || pendingVouchers.length || bucket.pendingRegister)){
+    renderSyncBar(); // পরিচয় ছাড়া কারো হিসাব যাবে না
+    return Promise.resolve(false);
+  }
+  if(!pending.length && !pendingVouchers.length && !bucket.pendingRegister && !bucket.pendingPlaces.length){
     if(manual){
       syncing = true; renderSyncBar();
       return postToServer({action:'ping'}).then(function(){
-        state.lastSyncError = '';
-        state.lastSyncAt = fmtTime(nowTimeStr());
-        persist(); renderAll();
+        bucket.lastSyncError = '';
+        bucket.lastSyncAt = fmtTime(nowTimeStr());
+        persist(); if(state===bucket) renderAll();
         toast('কোড সংস্করণ: ' + state.codeVersion
           + (state.codeVersion===CODE_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)'));
         return true;
       }).catch(function(err){
-        state.lastSyncError = err.reason || 'যোগাযোগ হয়নি';
-        persist(); renderAll();
-        toast(state.lastSyncError);
+        bucket.lastSyncError = err.reason || 'যোগাযোগ হয়নি';
+        persist(); if(state===bucket) renderAll();
+        toast(bucket.lastSyncError);
         return false;
       }).then(function(r){ syncing=false; renderSyncBar(); return r; });
     }
@@ -2123,19 +2272,20 @@ function syncNow(manual){
   syncing = true; renderSyncBar();
   var payload = {
     action:'sync',
-    newPlaces: state.pendingPlaces.slice(),
-    registerName: state.pendingRegister ? state.name : '',
-    registerPhone: state.pendingRegister ? (state.phone || '') : '',
+    identity: { name: bucket.name, phone: bucket.phone || '' },
+    newPlaces: bucket.pendingPlaces.slice(),
+    registerName: bucket.pendingRegister ? bucket.name : '',
+    registerPhone: bucket.pendingRegister ? (bucket.phone || '') : '',
     vouchers: pendingVouchers.map(function(v){
-      return { id:v.id, name:v.name, phone: state.phone || '', division:v.division||'', designation:v.designation||'',
+      return { id:v.id, name:bucket.name, phone: bucket.phone || '', division:v.division||'', designation:v.designation||'',
                region:v.region, purpose:v.purpose||'', startDate:v.startDate,
                finished:!!v.finished, updatedAt:v.updatedAt };
     }),
     entries: pending.map(function(e){
-      var vv = voucherById(e.voucherId) || {};
+      var vv = bucket.vouchers.filter(function(v){ return v.id===e.voucherId; })[0] || {};
       return { id:e.id, voucherId:e.voucherId, region:e.region||'',
         division:vv.division||'', designation:vv.designation||'', purpose:vv.purpose||'',
-        name:e.name, phone: state.phone || '',
+        name:bucket.name, phone: bucket.phone || '',
         op: e.deleted ? 'delete' : 'upsert',
         date:e.date, hijri:hijriDate(e.date), seq:e.seq||'', time:e.time, type:e.type,
         from:e.from||'', to:e.to||'', vehicle:e.vehicle||'', foodType:e.foodType||'',
@@ -2149,34 +2299,34 @@ function syncNow(manual){
     (data.ackedVouchers || []).forEach(function(id){ ackedVouchers[id]=1; });
     var failed = {};
     (data.failed || []).forEach(function(f){ failed[f.id] = f.message || 'এই হিসাবটা ঠিক হয়নি'; });
-    state.entries = state.entries.filter(function(e){
+    bucket.entries = bucket.entries.filter(function(e){
       if(acked[e.id] && e.deleted) return false;
       return true;
     });
-    state.entries.forEach(function(e){
+    bucket.entries.forEach(function(e){
       if(acked[e.id]){ e.syncState='synced'; e.everSynced=true; e.lastError=''; }
       else if(failed[e.id]){ e.syncState='error'; e.lastError=failed[e.id]; }
     });
-    state.vouchers.forEach(function(v){
+    bucket.vouchers.forEach(function(v){
       if(ackedVouchers[v.id]) v.syncState='synced';
     });
-    if(data.registered) state.pendingRegister = false;
+    if(data.registered) bucket.pendingRegister = false;
     if(Array.isArray(data.ackedPlaces)){
       var ackedPlaces = {};
       data.ackedPlaces.forEach(function(k){ ackedPlaces[k] = 1; });
-      state.pendingPlaces = state.pendingPlaces.filter(function(r){
+      bucket.pendingPlaces = bucket.pendingPlaces.filter(function(r){
         return !ackedPlaces[r.division+'|'+r.district+'|'+r.thana+'|'+r.place];
       });
     }
     var failCount = Object.keys(failed).length;
-    state.lastSyncError = failCount ? (bn(failCount)+'টি হিসাবে সমস্যা আছে') : '';
-    state.lastSyncAt = fmtTime(nowTimeStr());
-    persist(); renderAll();
+    bucket.lastSyncError = failCount ? (bn(failCount)+'টি হিসাবে সমস্যা আছে') : '';
+    bucket.lastSyncAt = fmtTime(nowTimeStr());
+    persist(); if(state===bucket) renderAll();
     fetchAreas();
     return !failCount;
   }).catch(function(err){
-    state.lastSyncError = err.reason || 'যোগাযোগ হয়নি';
-    persist(); renderAll();
+    bucket.lastSyncError = err.reason || 'যোগাযোগ হয়নি';
+    persist(); if(state===bucket) renderAll();
     return false;
   }).then(function(r){ syncing=false; renderSyncBar(); return r; });
 }
@@ -2245,7 +2395,7 @@ function renderReportHead(){
   $('#monthLabel').textContent = BN_MONTHS[now.getMonth()] + ' মাসের মোট খরচ (' + state.name + ')';
   $('#monthTotal').textContent = money(t.grand);
   $('#monthBreak').textContent = 'যাতায়াত ' + money(t.travel) + ' • খাবার ' + money(t.food);
-  if(!$('#reportName').value) $('#reportName').value = state.name;
+  $('#reportName').value = state.name;
   if(!$('#reportFrom').value) $('#reportFrom').value = monthPrefix + '-01';
   if(!$('#reportTo').value) $('#reportTo').value = todayStr();
 }
@@ -2269,7 +2419,9 @@ function renderReport(){
   box.innerHTML = html;
 }
 function showReport(){
-  var name = $('#reportName').value.trim().replace(/\s+/g,' ');
+  var name = state.name; // রিপোর্ট শুধু নিজের
+  var bucket = state;
+  $('#reportName').value = name;
   var from = $('#reportFrom').value, to = $('#reportTo').value;
   if(!name){ showMsg('#reportMsg','কার রিপোর্ট, নামটা লিখুন।'); return Promise.resolve(false); }
   if(!from || !to || from > to){ showMsg('#reportMsg','তারিখ ঠিক করে দিন। শুরুর তারিখ শেষ তারিখের আগে হতে হবে।'); return Promise.resolve(false); }
@@ -2281,8 +2433,11 @@ function showReport(){
     return Promise.resolve(true);
   }
   showMsg('#reportMsg','রিপোর্ট তৈরি হচ্ছে…', true);
-  return postToServer({action:'fetchEntries', name:name, fromDate:from, toDate:to}).then(function(data){
-    var server = (data.entries||[]).map(function(e){
+  return postToServer({action:'fetchEntries', name:name, phone:bucket.phone, fromDate:from, toDate:to}).then(function(data){
+    if(state !== bucket) return false;
+    var server = (data.entries||[]).filter(function(e){
+      return normIdentityName(e.name)===name;
+    }).map(function(e){
       return { id:e.id, voucherId:e.voucherId||'', region:e.region||'', name:name,
                type:e.type, date:e.date, time:e.time||'', seq:e.seq||0,
                from:e.from||'', to:e.to||'', vehicle:e.vehicle||'',
@@ -2390,7 +2545,7 @@ function downloadVoucherExcel(id){
   toast('Excel তৈরি হয়েছে');
 }
 function ensureReport(){
-  if(reportData && reportData.name===$('#reportName').value.trim()
+  if(reportData && reportData.name===state.name
      && reportData.from===$('#reportFrom').value && reportData.to===$('#reportTo').value){
     return Promise.resolve(true);
   }
@@ -2576,8 +2731,7 @@ if(isConfigured()){
   fetchAreas();
   if(state.name && state.phone){
     restoreIdentity().then(function(){ if(pendingCount()) syncNow(false); });
-  } else if(pendingCount()) syncNow(false);
-  else postToServer({action:'ping'}).then(function(){ persist(); renderAll(); }).catch(function(){});
+  } else postToServer({action:'ping'}).then(function(){ persist(); renderAll(); }).catch(function(){});
 }
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   navigator.serviceWorker.register('sw.js').catch(function(){});
