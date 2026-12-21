@@ -210,6 +210,8 @@ nav button.on{color:var(--green);font-weight:800}
       <button type="button" data-menu="finishVoucher">ভাউচার শেষ করুন</button>
       <button type="button" data-menu="newVoucher">নতুন ভাউচার শুরু</button>
       <button type="button" data-menu="past">আগের ভাউচার</button>
+      <button type="button" data-menu="area">এলাকা বাছুন</button>
+      <div class="hint" id="drawerArea" style="padding:0 12px 6px;margin-top:0"></div>
       <button type="button" data-menu="vehicles">যানবাহন সাজান</button>
       <button type="button" data-menu="report">রিপোর্ট</button>
       <button type="button" data-menu="name">নাম বদল</button>
@@ -272,6 +274,25 @@ nav button.on{color:var(--green);font-weight:800}
         <button type="button" class="bigbtn outline" id="resetVehiclesBtn" style="margin-top:10px">আগের তালিকা ফিরিয়ে আনুন</button>
         <button type="button" class="bigbtn outline" id="vehiclesBackBtn" style="margin-top:10px">হোমে ফিরে যান</button>
         <div class="msg" id="vehicleMsg"></div>
+      </div>
+    </section>
+
+    <!-- এলাকা বাছুন -->
+    <section class="screen" data-screen="area">
+      <div class="card">
+        <div class="section" style="margin-top:0">এলাকা বাছুন</div>
+        <p class="hint" style="margin-top:0">যে এলাকায় সফর করছেন, একবার বেছে সেভ করে রাখুন। তারপর যাতায়াতের জায়গা লিখতে গেলে ওই থানা ও কাছাকাছি জায়গাগুলো নিজে থেকে আসবে। চাইলে হাতেও লিখতে পারবেন, বেছে নিয়ে বদলেও লিখতে পারবেন।</p>
+        <div class="hint" id="areaSavedLine" style="font-weight:700;color:var(--green-dark)"></div>
+        <label for="areaDivision">বিভাগ</label>
+        <select id="areaDivision"></select>
+        <label for="areaDistrict">জেলা</label>
+        <select id="areaDistrict"></select>
+        <label for="areaThana">থানা / উপজেলা</label>
+        <select id="areaThana"></select>
+        <button type="button" class="bigbtn green save" id="saveAreaBtn">এলাকা সেভ করুন</button>
+        <button type="button" class="bigbtn outline" id="clearAreaBtn" style="margin-top:10px">এলাকা মুছে ফেলুন</button>
+        <button type="button" class="bigbtn outline" id="areaBackBtn" style="margin-top:10px">হোমে ফিরে যান</button>
+        <div class="msg" id="areaMsg"></div>
       </div>
     </section>
 
@@ -458,8 +479,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-21-cte-8';
-var SHEET_EXPECTED_VERSION = '2026-12-21-cte-5';
+var APP_VERSION = '2026-12-21-cte-9';
+var SHEET_EXPECTED_VERSION = '2026-12-21-cte-9';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য খাবার'];
@@ -478,6 +499,10 @@ var PLACES = [
  'ময়মনসিংহ','জামালপুর','শেরপুর','নেত্রকোণা','কিশোরগঞ্জ','ভৈরব',
  'টাঙ্গাইল','মানিকগঞ্জ','মুন্সীগঞ্জ','নরসিংদী','রাজবাড়ী','ফরিদপুর','গোপালগঞ্জ','মাদারীপুর','শরীয়তপুর','দাউদকান্দি','মেঘনা','ভাঙ্গা','যমুনা সেতু','এলেঙ্গা','হাটিকুমরুল','বনপাড়া','গোয়ালন্দ','দৌলতদিয়া','শিমুলিয়া','মংলা','বেনাপোল','হিলি','বুড়িমারী','তামাবিল','আখাউড়া','লাকসাম','চৌমুহনী','টেকনাফ','সীতাকুণ্ড','মিরসরাই','হাটহাজারী','পটিয়া','দোহাজারী'
 ];
+// এলাকার তথ্য: ৮ বিভাগ, ৬৪ জেলা, ৪৯৭ থানা/উপজেলা।
+// উৎস: nuhil/bangladesh-geocode (MIT licence) — অফলাইনেও চলার জন্য অ্যাপে রাখা।
+// Sheet-এর 'এলাকা' ট্যাব থেকে নতুন তথ্য এলে সেটাই আগে ব্যবহার হয়।
+var BD_AREA_DATA = 'ঢাকা>নারায়ণগঞ্জ=আড়াইহাজার,বন্দর,নারায়ণগঞ্জ সদর,রূপগঞ্জ,সোনারগাঁ;ঢাকা=সাভার,ধামরাই,কেরানীগঞ্জ,নবাবগঞ্জ,দোহার;গাজীপুর=কালীগঞ্জ,কালিয়াকৈর,কাপাসিয়া,গাজীপুর সদর,শ্রীপুর;নরসিংদী=বেলাবো,মনোহরদী,নরসিংদী সদর,পলাশ,রায়পুরা,শিবপুর;টাঙ্গাইল=বাসাইল,ভূয়াপুর,দেলদুয়ার,ঘাটাইল,গোপালপুর,মধুপুর,মির্জাপুর,নাগরপুর,সখিপুর,টাঙ্গাইল সদর,কালিহাতী,ধনবাড়ী;কিশোরগঞ্জ=ইটনা,কটিয়াদী,ভৈরব,তাড়াইল,হোসেনপুর,পাকুন্দিয়া,কুলিয়ারচর,কিশোরগঞ্জ সদর,করিমগঞ্জ,বাজিতপুর,অষ্টগ্রাম,মিঠামইন,নিকলী;মানিকগঞ্জ=হরিরামপুর,সাটুরিয়া,মানিকগঞ্জ সদর,ঘিওর,শিবালয়,দৌলতপুর,সিংগাইর;মুন্সীগঞ্জ=মুন্সীগঞ্জ সদর,শ্রীনগর,সিরাজদিখান,লৌহজং,গজারিয়া,টঙ্গীবাড়ী;শরীয়তপুর=শরীয়তপুর সদর,নড়িয়া,জাজিরা,গোসাইরহাট,ভেদরগঞ্জ,ডামুড্যা;রাজবাড়ী=রাজবাড়ী সদর,গোয়ালন্দ,পাংশা,বালিয়াকান্দি,কালুখালী;মাদারীপুর=মাদারীপুর সদর,শিবচর,কালকিনি,রাজৈর,ডাসার;গোপালগঞ্জ=গোপালগঞ্জ সদর,কাশিয়ানী,টুঙ্গীপাড়া,কোটালীপাড়া,মুকসুদপুর;ফরিদপুর=ফরিদপুর সদর,আলফাডাঙ্গা,বোয়ালমারী,সদরপুর,নগরকান্দা,ভাঙ্গা,চরভদ্রাসন,মধুখালী,সালথা|চট্টগ্রাম>কুমিল্লা=দেবিদ্বার,বরুড়া,ব্রাহ্মণপাড়া,চান্দিনা,চৌদ্দগ্রাম,দাউদকান্দি,হোমনা,লাকসাম,মুরাদনগর,নাঙ্গলকোট,কুমিল্লা আদর্শ সদর,মেঘনা,মনোহরগঞ্জ,সদর দক্ষিণ,তিতাস,বুড়িচং,লালমাই;ফেনী=ছাগলনাইয়া,ফেনী সদর,সোনাগাজী,ফুলগাজী,পরশুরাম,দাগনভূঞা;ব্রাহ্মণবাড়িয়া=ব্রাহ্মণবাড়িয়া সদর,কসবা,নাসিরনগর,সরাইল,আশুগঞ্জ,আখাউড়া,নবীনগর,বাঞ্ছারামপুর,বিজয়নগর;রাঙ্গামাটি=রাঙ্গামাটি সদর,কাপ্তাই,কাউখালী,বাঘাইছড়ি,বরকল,লংগদু,রাজস্থলী,বিলাইছড়ি,জুরাছড়ি,নানিয়ারচর;নোয়াখালী=নোয়াখালী সদর,কোম্পানীগঞ্জ,বেগমগঞ্জ,হাতিয়া,সুবর্ণচর,কবিরহাট,সেনবাগ,চাটখিল,সোনাইমুড়ী;চাঁদপুর=হাইমচর,কচুয়া,শাহরাস্তি,চাঁদপুর সদর,মতলব দক্ষিণ,হাজীগঞ্জ,মতলব উত্তর,ফরিদগঞ্জ;লক্ষ্মীপুর=লক্ষ্মীপুর সদর,কমলনগর,রায়পুর,রামগতি,রামগঞ্জ;চট্টগ্রাম=রাঙ্গুনিয়া,সীতাকুণ্ড,মীরসরাই,পটিয়া,সন্দ্বীপ,বাঁশখালী,বোয়ালখালী,আনোয়ারা,চন্দনাইশ,সাতকানিয়া,লোহাগাড়া,হাটহাজারী,ফটিকছড়ি,রাউজান,কর্ণফুলী;কক্সবাজার=কক্সবাজার সদর,চকরিয়া,কুতুবদিয়া,উখিয়া,মহেশখালী,পেকুয়া,রামু,টেকনাফ,ঈদগাঁও;খাগড়াছড়ি=খাগড়াছড়ি সদর,দিঘীনালা,পানছড়ি,লক্ষীছড়ি,মহালছড়ি,মানিকছড়ি,রামগড়,মাটিরাঙ্গা,গুইমারা;বান্দরবান=বান্দরবান সদর,আলীকদম,নাইক্ষ্যংছড়ি,রোয়াংছড়ি,লামা,রুমা,থানচি|খুলনা>খুলনা=পাইকগাছা,ফুলতলা,দিঘলিয়া,রূপসা,তেরখাদা,ডুমুরিয়া,বটিয়াঘাটা,দাকোপ,কয়রা;বাগেরহাট=ফকিরহাট,বাগেরহাট সদর,মোল্লাহাট,শরণখোলা,রামপাল,মোড়েলগঞ্জ,কচুয়া,মোংলা,চিতলমারী;সাতক্ষীরা=আশাশুনি,দেবহাটা,কলারোয়া,সাতক্ষীরা সদর,শ্যামনগর,তালা,কালিগঞ্জ;যশোর=মণিরামপুর,অভয়নগর,বাঘারপাড়া,চৌগাছা,ঝিকরগাছা,কেশবপুর,যশোর সদর,শার্শা;ঝিনাইদহ=ঝিনাইদহ সদর,শৈলকুপা,হরিণাকুণ্ডু,কালীগঞ্জ,কোটচাঁদপুর,মহেশপুর;মাগুরা=শালিখা,শ্রীপুর,মাগুরা সদর,মহম্মদপুর;নড়াইল=নড়াইল সদর,লোহাগড়া,কালিয়া;কুষ্টিয়া=কুষ্টিয়া সদর,কুমারখালী,খোকসা,মিরপুর,দৌলতপুর,ভেড়ামারা;চুয়াডাঙ্গা=চুয়াডাঙ্গা সদর,আলমডাঙ্গা,দামুড়হুদা,জীবননগর;মেহেরপুর=মুজিবনগর,মেহেরপুর সদর,গাংনী|রাজশাহী>রাজশাহী=পবা,দুর্গাপুর,মোহনপুর,চারঘাট,পুঠিয়া,বাঘা,গোদাগাড়ী,তানোর,বাগমারা;নাটোর=নাটোর সদর,সিংড়া,বড়াইগ্রাম,বাগাতিপাড়া,লালপুর,গুরুদাসপুর,নলডাঙ্গা;নওগাঁ=মহাদেবপুর,বদলগাছী,পত্নিতলা,ধামইরহাট,নিয়ামতপুর,মান্দা,আত্রাই,রাণীনগর,নওগাঁ সদর,পোরশা,সাপাহার;চাঁপাইনবাবগঞ্জ=চাঁপাইনবাবগঞ্জ সদর,গোমস্তাপুর,নাচোল,ভোলাহাট,শিবগঞ্জ;বগুড়া=কাহালু,বগুড়া সদর,সারিয়াকান্দি,শাজাহানপুর,দুপচাঁচিয়া,আদমদিঘি,নন্দিগ্রাম,সোনাতলা,ধুনট,গাবতলী,শেরপুর,শিবগঞ্জ;জয়পুরহাট=আক্কেলপুর,কালাই,ক্ষেতলাল,পাঁচবিবি,জয়পুরহাট সদর;পাবনা=সুজানগর,ঈশ্বরদী,ভাঙ্গুড়া,পাবনা সদর,বেড়া,আটঘরিয়া,চাটমোহর,সাঁথিয়া,ফরিদপুর;সিরাজগঞ্জ=বেলকুচি,চৌহালি,কামারখন্দ,কাজীপুর,রায়গঞ্জ,শাহজাদপুর,সিরাজগঞ্জ সদর,তাড়াশ,উল্লাপাড়া|রংপুর>রংপুর=রংপুর সদর,গংগাচড়া,তারাগঞ্জ,বদরগঞ্জ,মিঠাপুকুর,পীরগঞ্জ,কাউনিয়া,পীরগাছা;দিনাজপুর=নবাবগঞ্জ,বীরগঞ্জ,ঘোড়াঘাট,বিরামপুর,পার্বতীপুর,বোচাগঞ্জ,কাহারোল,ফুলবাড়ী,দিনাজপুর সদর,হাকিমপুর,খানসামা,বিরল,চিরিরবন্দর;কুড়িগ্রাম=কুড়িগ্রাম সদর,নাগেশ্বরী,ভুরুঙ্গামারী,ফুলবাড়ী,রাজারহাট,উলিপুর,চিলমারী,রৌমারী,চর রাজিবপুর;গাইবান্ধা=সাদুল্লাপুর,গাইবান্ধা সদর,পলাশবাড়ী,সাঘাটা,গোবিন্দগঞ্জ,সুন্দরগঞ্জ,ফুলছড়ি;লালমনিরহাট=লালমনিরহাট সদর,কালীগঞ্জ,হাতীবান্ধা,পাটগ্রাম,আদিতমারী;নীলফামারী=সৈয়দপুর,ডোমার,ডিমলা,জলঢাকা,কিশোরগঞ্জ,নীলফামারী সদর;পঞ্চগড়=পঞ্চগড় সদর,দেবীগঞ্জ,বোদা,আটোয়ারী,তেতুলিয়া;ঠাকুরগাঁও=ঠাকুরগাঁও সদর,পীরগঞ্জ,রাণীশংকৈল,হরিপুর,বালিয়াডাঙ্গী,রূহিয়া,ভূল্লী|বরিশাল>বরিশাল=বরিশাল সদর,বাকেরগঞ্জ,বাবুগঞ্জ,উজিরপুর,বানারীপাড়া,গৌরনদী,আগৈলঝাড়া,মেহেন্দিগঞ্জ,মুলাদী,হিজলা;পটুয়াখালী=বাউফল,পটুয়াখালী সদর,দুমকি,দশমিনা,কলাপাড়া,মির্জাগঞ্জ,গলাচিপা,রাঙ্গাবালী;ভোলা=ভোলা সদর,বোরহান উদ্দিন,চরফ্যাশন,দৌলতখান,মনপুরা,তজুমদ্দিন,লালমোহন;পিরোজপুর=পিরোজপুর সদর,নাজিরপুর,কাউখালী,ইন্দুরকানী,ভান্ডারিয়া,মঠবাড়ীয়া,নেছারাবাদ;ঝালকাঠি=ঝালকাঠি সদর,কাঠালিয়া,নলছিটি,রাজাপুর;বরগুনা=আমতলী,বরগুনা সদর,বেতাগী,বামনা,পাথরঘাটা,তালতলী|সিলেট>সিলেট=বালাগঞ্জ,বিয়ানীবাজার,বিশ্বনাথ,কোম্পানীগঞ্জ,ফেঞ্চুগঞ্জ,গোলাপগঞ্জ,গোয়াইনঘাট,জৈন্তাপুর,কানাইঘাট,সিলেট সদর,জকিগঞ্জ,দক্ষিণ সুরমা,ওসমানী নগর;মৌলভীবাজার=বড়লেখা,কমলগঞ্জ,কুলাউড়া,মৌলভীবাজার সদর,রাজনগর,শ্রীমঙ্গল,জুড়ী;হবিগঞ্জ=নবীগঞ্জ,বাহুবল,আজমিরীগঞ্জ,বানিয়াচং,লাখাই,চুনারুঘাট,হবিগঞ্জ সদর,মাধবপুর,শায়েস্তাগঞ্জ;সুনামগঞ্জ=সুনামগঞ্জ সদর,শান্তিগঞ্জ,বিশ্বম্ভরপুর,ছাতক,জগন্নাথপুর,দোয়ারাবাজার,তাহিরপুর,ধর্মপাশা,জামালগঞ্জ,শাল্লা,দিরাই,মধ্যনগর|ময়মনসিংহ>ময়মনসিংহ=ফুলবাড়ীয়া,ত্রিশাল,ভালুকা,মুক্তাগাছা,ময়মনসিংহ সদর,ধোবাউড়া,ফুলপুর,হালুয়াঘাট,গৌরীপুর,গফরগাঁও,ঈশ্বরগঞ্জ,নান্দাইল,তারাকান্দা;জামালপুর=জামালপুর সদর,মেলান্দহ,ইসলামপুর,দেওয়ানগঞ্জ,সরিষাবাড়ী,মাদারগঞ্জ,বকশীগঞ্জ;শেরপুর=শেরপুর সদর,নালিতাবাড়ী,শ্রীবরদী,নকলা,ঝিনাইগাতী;নেত্রকোণা=বারহাট্টা,দুর্গাপুর,কেন্দুয়া,আটপাড়া,মদন,খালিয়াজুরী,কলমাকান্দা,মোহনগঞ্জ,পূর্বধলা,নেত্রকোণা সদর';
 var REGIONS = ['খুলনা, বাগেরহাট, সাতক্ষীরা','খুলনা','বাগেরহাট','সাতক্ষীরা','যশোর','কুষ্টিয়া','ঢাকা','চট্টগ্রাম','কুমিল্লা','রাজশাহী','রংপুর','সিলেট','বরিশাল','ময়মনসিংহ'];
 var ALIASES = {'dhaka':'ঢাকা অফিস','sayedabad':'সায়েদাবাদ','gabtoli':'গাবতলী','mohakhali':'মহাখালী','kamalapur':'কমলাপুর রেলস্টেশন','sadarghat':'সদরঘাট','gulistan':'গুলিস্তান','mirpur':'মিরপুর','uttara':'উত্তরা','airport':'এয়ারপোর্ট','gazipur':'গাজীপুর','narayanganj':'নারায়ণগঞ্জ','savar':'সাভার','chattogram':'চট্টগ্রাম','chittagong':'চট্টগ্রাম','cumilla':'কুমিল্লা','comilla':'কুমিল্লা','feni':'ফেনী','noakhali':'নোয়াখালী','chandpur':'চাঁদপুর','khulna':'খুলনা','jashore':'যশোর','jessore':'যশোর','kushtia':'কুষ্টিয়া','rajshahi':'রাজশাহী','bogura':'বগুড়া','bogra':'বগুড়া','pabna':'পাবনা','sirajganj':'সিরাজগঞ্জ','rangpur':'রংপুর','dinajpur':'দিনাজপুর','sylhet':'সিলেট','barishal':'বরিশাল','barisal':'বরিশাল','mymensingh':'ময়মনসিংহ','tangail':'টাঙ্গাইল','faridpur':'ফরিদপুর','kishoreganj':'কিশোরগঞ্জ','jamalpur':'জামালপুর','satkhira':'সাতক্ষীরা','bagerhat':'বাগেরহাট','benapole':'বেনাপোল','mawa':'মাওয়া','bhairab':'ভৈরব'};
 
@@ -485,7 +510,8 @@ var ALIASES = {'dhaka':'ঢাকা অফিস','sayedabad':'সায়ে�
 function defaultState(){
   return { name:'', knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
            settings:{endpointUrl:''}, sheetVersion:'', lastSyncAt:'', lastSyncError:'',
-           pendingRegister:false, lastVehicle:'রিকশা', vehicles:null };
+           pendingRegister:false, lastVehicle:'রিকশা', vehicles:null,
+           area:null, areaCache:null, pendingPlaces:[] };
 }
 var state = defaultState();
 try{
@@ -496,6 +522,9 @@ if(!Array.isArray(state.entries)) state.entries = [];
 if(!Array.isArray(state.vouchers)) state.vouchers = [];
 if(!Array.isArray(state.knownNames)) state.knownNames = [];
 if(!state.settings || typeof state.settings!=='object') state.settings = {endpointUrl:''};
+if(!state.area || typeof state.area!=='object') state.area = null;
+if(!Array.isArray(state.areaCache)) state.areaCache = null;
+if(!Array.isArray(state.pendingPlaces)) state.pendingPlaces = [];
 
 function uid(prefix){
   return (prefix||'e') + Date.now().toString(36) + Math.random().toString(36).slice(2,9);
@@ -724,7 +753,8 @@ function sortEntries(list){
   });
 }
 function pendingCount(){
-  return state.entries.filter(function(e){ return e.syncState!=='synced'; }).length
+  return state.pendingPlaces.length
+    + state.entries.filter(function(e){ return e.syncState!=='synced'; }).length
     + state.vouchers.filter(function(v){ return v.syncState!=='synced'; }).length
     + (state.pendingRegister ? 1 : 0);
 }
@@ -815,6 +845,8 @@ function go(screen){
 // ---------- header / sync bar ----------
 function renderHeader(){
   $('#drawerWho').textContent = state.name || '';
+  $('#drawerArea').textContent = state.area
+    ? 'আপনার এলাকা: ' + state.area.thana + ', ' + state.area.district : '';
   var versionLine = 'অ্যাপ সংস্করণ: ' + APP_VERSION
     + (state.sheetVersion
         ? ' • Sheet কোড সংস্করণ: ' + state.sheetVersion + (state.sheetVersion===SHEET_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)')
@@ -958,6 +990,7 @@ function saveHomeEntry(){
     state.lastVehicle = vehicle;
     var addedVehicle = rememberVehicle(vehicle);
     if(addedVehicle) homeFormFor = '';
+    rememberNewPlaces(from, to);
     upsertLocal(entry);
     if(addedVehicle){ renderAll(); }
     $('#homeFrom').value = to;
@@ -1061,6 +1094,8 @@ $$('#drawerNav button').forEach(function(btn){
       openVoucherForm(null);
     } else if(action==='past'){
       renderPast(); go('past');
+    } else if(action==='area'){
+      openArea();
     } else if(action==='vehicles'){
       renderVehicleManager(); go('vehicles');
     } else if(action==='report'){
@@ -1134,7 +1169,8 @@ function openVoucherForm(voucher){
   $('#saveVoucherBtn').textContent = voucher ? 'সেভ করুন' : 'ভাউচার শুরু করুন';
   $('#divisionInput').value = voucher ? (voucher.division || '') : '';
   $('#designationInput').value = voucher ? (voucher.designation || '') : '';
-  $('#regionInput').value = voucher && voucher.region!=='—' ? voucher.region : '';
+  $('#regionInput').value = voucher && voucher.region!=='—' ? voucher.region
+    : (!voucher ? areaRegionText() : '');
   $('#purposeInput').value = voucher ? (voucher.purpose || '') : '';
   showMsg('#voucherMsg', voucher && voucher.region==='—'
     ? 'আগের হিসাবগুলো এই ভাউচারে রাখা হয়েছে। বিতরণী অঞ্চল লিখে সেভ করুন।' : '', true);
@@ -1245,8 +1281,162 @@ function openVoucherView(id){
 }
 $('#voucherBackBtn').addEventListener('click', function(){ renderHome(); go('home'); });
 
+
+// ---------- এলাকা (বিভাগ → জেলা → থানা) ----------
+// Embedded BD_AREA_DATA is the offline fallback. When online the app
+// fetches the Sheet's 'এলাকা' tab (GET ?action=areas) and caches it on
+// the phone; Md/worker-added place rows there then drive suggestions.
+function parseEmbeddedAreas(){
+  var out = {};
+  BD_AREA_DATA.split('|').forEach(function(divPart){
+    var i = divPart.indexOf('>');
+    var div = divPart.slice(0, i);
+    out[div] = {};
+    divPart.slice(i + 1).split(';').forEach(function(distPart){
+      var j = distPart.indexOf('=');
+      out[div][distPart.slice(0, j)] = distPart.slice(j + 1).split(',');
+    });
+  });
+  return out;
+}
+var EMBEDDED_AREAS = parseEmbeddedAreas();
+function areaHierarchy(){
+  // Sheet cache wins when present; embedded list is the fallback.
+  if(state.areaCache && state.areaCache.length){
+    var out = {};
+    state.areaCache.forEach(function(r){
+      if(!r.division || !r.district || !r.thana) return;
+      out[r.division] = out[r.division] || {};
+      out[r.division][r.district] = out[r.division][r.district] || [];
+      if(out[r.division][r.district].indexOf(r.thana) < 0) out[r.division][r.district].push(r.thana);
+    });
+    if(Object.keys(out).length) return out;
+  }
+  return EMBEDDED_AREAS;
+}
+function sheetPlacesFor(area){
+  var out = [];
+  (state.areaCache || []).forEach(function(r){
+    if(r.division===area.division && r.district===area.district && r.thana===area.thana
+       && r.place && out.indexOf(r.place) < 0) out.push(r.place);
+  });
+  return out;
+}
+function areaRegionText(){
+  return state.area ? (state.area.thana + ', ' + state.area.district) : '';
+}
+var GENERIC_PLACES = ['অফিস','ঢাকা অফিস','বাসা','বাড়ি','মাদরাসা','মাদ্রাসা','হোটেল','বাজার','স্ট্যান্ড','মোড়','ঘাট','স্টেশন'];
+function isKnownPlace(place){
+  var np = norm(place);
+  if(GENERIC_PLACES.some(function(g){ return norm(g)===np; })) return true;
+  if(PLACES.some(function(g){ return norm(g)===np; })) return true;
+  var hier = areaHierarchy();
+  for(var div in hier) for(var dist in hier[div]){
+    if(norm(dist)===np || norm(div)===np) return true;
+    if(hier[div][dist].some(function(t){ return norm(t)===np; })) return true;
+  }
+  if((state.areaCache || []).some(function(r){ return norm(r.place)===np; })) return true;
+  if(state.pendingPlaces.some(function(r){ return norm(r.place)===np; })) return true;
+  return false;
+}
+// A new place the worker writes by hand joins his thana's list at once
+// (suggestions) and is queued to append to the Sheet 'এলাকা' tab.
+function rememberNewPlaces(from, to){
+  if(!state.area) return;
+  [from, to].forEach(function(place){
+    place = String(place || '').trim().replace(/\s+/g,' ');
+    if(!place || place.length < 2 || isKnownPlace(place)) return;
+    var row = { division: state.area.division, district: state.area.district,
+                thana: state.area.thana, place: place };
+    state.pendingPlaces.push(row);
+    if(!Array.isArray(state.areaCache)) state.areaCache = [];
+    state.areaCache.push(row);
+  });
+  persist();
+}
+function fetchAreas(){
+  var c = config();
+  if(!c.endpointUrl || !navigator.onLine) return Promise.resolve(false);
+  var url = c.endpointUrl + (c.endpointUrl.indexOf('?') >= 0 ? '&' : '?') + 'action=areas';
+  return fetch(url, { method:'GET', redirect:'follow' }).then(function(res){
+    return res.text().then(function(text){
+      var data = null;
+      try{ data = JSON.parse(text); }catch(e){}
+      if(!data || !data.ok || !Array.isArray(data.areas) || !data.areas.length) return false;
+      if(data.version) state.sheetVersion = data.version;
+      // Keep locally-added places that have not reached the Sheet yet.
+      var merged = data.areas.slice();
+      state.pendingPlaces.forEach(function(r){
+        var exists = merged.some(function(x){
+          return x.division===r.division && x.district===r.district
+              && x.thana===r.thana && norm(x.place)===norm(r.place);
+        });
+        if(!exists) merged.push(r);
+      });
+      state.areaCache = merged;
+      persist(); renderHeader();
+      return true;
+    });
+  }).catch(function(){ return false; });
+}
+function fillSelect(el, items, selected, placeholder){
+  el.innerHTML = '<option value="">' + esc(placeholder) + '</option>' + items.map(function(x){
+    return '<option value="' + esc(x) + '"' + (x===selected ? ' selected' : '') + '>' + esc(x) + '</option>';
+  }).join('');
+}
+function renderAreaForm(){
+  var hier = areaHierarchy();
+  var cur = state.area || {};
+  var div = $('#areaDivision').value || cur.division || '';
+  if(div && !hier[div]) div = '';
+  fillSelect($('#areaDivision'), Object.keys(hier), div, 'বিভাগ বাছুন');
+  var dists = div ? Object.keys(hier[div]) : [];
+  var dist = $('#areaDistrict').value || (div===cur.division ? cur.district : '');
+  if(dists.indexOf(dist) < 0) dist = '';
+  fillSelect($('#areaDistrict'), dists, dist, div ? 'জেলা বাছুন' : 'আগে বিভাগ বাছুন');
+  var thanas = (div && dist) ? hier[div][dist] : [];
+  var thana = $('#areaThana').value || (div===cur.division && dist===cur.district ? cur.thana : '');
+  if(thanas.indexOf(thana) < 0) thana = '';
+  fillSelect($('#areaThana'), thanas, thana, dist ? 'থানা বাছুন' : 'আগে জেলা বাছুন');
+  $('#areaSavedLine').textContent = state.area
+    ? 'সেভ করা এলাকা: ' + state.area.thana + ', ' + state.area.district + ', ' + state.area.division
+    : 'এখনো এলাকা বাছা হয়নি।';
+}
+function openArea(){
+  $('#areaDivision').value = state.area ? state.area.division : '';
+  $('#areaDistrict').value = state.area ? state.area.district : '';
+  $('#areaThana').value = state.area ? state.area.thana : '';
+  renderAreaForm();
+  showMsg('#areaMsg','');
+  go('area');
+  fetchAreas().then(function(ok){ if(ok && currentScreen==='area') renderAreaForm(); });
+}
+$('#areaDivision').addEventListener('change', function(){
+  $('#areaDistrict').value = ''; $('#areaThana').value = ''; renderAreaForm();
+});
+$('#areaDistrict').addEventListener('change', function(){
+  $('#areaThana').value = ''; renderAreaForm();
+});
+$('#saveAreaBtn').addEventListener('click', function(){
+  var division = $('#areaDivision').value, district = $('#areaDistrict').value, thana = $('#areaThana').value;
+  if(!division || !district || !thana){
+    showMsg('#areaMsg','বিভাগ, জেলা আর থানা—তিনটাই বাছুন।'); return;
+  }
+  state.area = { division: division, district: district, thana: thana };
+  persist(); renderAll(); renderAreaForm();
+  showMsg('#areaMsg','এলাকা সেভ হয়েছে: ' + thana + ', ' + district + ' ✓ এখন যাতায়াতের জায়গা লিখতে গেলে এই এলাকার জায়গাগুলো আসবে।', true);
+  toast('এলাকা সেভ হয়েছে: ' + thana);
+});
+$('#clearAreaBtn').addEventListener('click', function(){
+  state.area = null;
+  $('#areaDivision').value = ''; $('#areaDistrict').value = ''; $('#areaThana').value = '';
+  persist(); renderAll(); renderAreaForm();
+  showMsg('#areaMsg','এলাকা মুছে ফেলা হয়েছে।', true);
+});
+$('#areaBackBtn').addEventListener('click', function(){ renderHome(); go('home'); });
+
 // ---------- suggestions ----------
-function norm(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,''); }
+function norm(s){ return String(s||'').trim().toLowerCase().replace(/য়/g,'য়').replace(/\s+/g,''); }
 function recentPlaces(){
   var seen = {}, out = [];
   sortEntries(state.entries.filter(function(e){ return !e.deleted; })).reverse().forEach(function(e){
@@ -1259,8 +1449,38 @@ function recentPlaces(){
 function placeMatches(query){
   var q = norm(query);
   var recent = recentPlaces();
-  var pool = recent.concat(PLACES.filter(function(p){ return recent.indexOf(p)<0; }));
-  if(!q) return pool.slice(0,8).map(function(p){ return {name:p, tag: recent.indexOf(p)>=0 ? 'আগে গেছেন' : ''}; });
+  var tags = {};
+  recent.forEach(function(p){ tags[p] = 'আগে গেছেন'; });
+  var areaList = [];
+  if(state.area){
+    var hier = areaHierarchy();
+    var districtThanas = (hier[state.area.division] || {})[state.area.district] || [];
+    sheetPlacesFor(state.area).forEach(function(p){
+      if(areaList.indexOf(p) < 0){ areaList.push(p); if(!tags[p]) tags[p] = 'আপনার এলাকা'; }
+    });
+    if(areaList.indexOf(state.area.thana) < 0){
+      areaList.push(state.area.thana); if(!tags[state.area.thana]) tags[state.area.thana] = 'আপনার থানা';
+    }
+    districtThanas.forEach(function(t){
+      if(areaList.indexOf(t) < 0){ areaList.push(t); if(!tags[t]) tags[t] = 'কাছাকাছি থানা'; }
+    });
+    if(areaList.indexOf(state.area.district) < 0){
+      areaList.push(state.area.district); if(!tags[state.area.district]) tags[state.area.district] = 'জেলা শহর';
+    }
+  }
+  var seen = {}, pool = [];
+  recent.concat(areaList, PLACES).forEach(function(p){
+    var k = norm(p);
+    if(p && !seen[k]){ seen[k] = 1; pool.push(p); }
+  });
+  if(!q){
+    // খালি ঘরে এলাকার জায়গাগুলো আগে দেখাই, তারপর আগের জায়গা।
+    var first = areaList.slice(0, 8);
+    pool.forEach(function(p){
+      if(first.length < 12 && first.indexOf(p) < 0) first.push(p);
+    });
+    return first.map(function(p){ return {name:p, tag: tags[p] || ''}; });
+  }
   var aliasHit = ALIASES[q.replace(/[^a-z]/g,'')];
   var starts = [], contains = [];
   pool.forEach(function(p){
@@ -1270,7 +1490,7 @@ function placeMatches(query){
   });
   var out = starts.concat(contains);
   if(aliasHit && out.indexOf(aliasHit)<0) out.unshift(aliasHit);
-  return out.slice(0,8).map(function(p){ return {name:p, tag: recent.indexOf(p)>=0 ? 'আগে গেছেন' : ''}; });
+  return out.slice(0,10).map(function(p){ return {name:p, tag: tags[p] || ''}; });
 }
 function regionMatches(query){
   var q = norm(query);
@@ -1281,7 +1501,9 @@ function regionMatches(query){
     .slice(0,8).map(function(r){ return {name:r, tag: mine.indexOf(r)>=0 ? 'আগের অঞ্চল' : ''}; });
 }
 function attachSuggest(input, listEl, getItems){
+  var suppressUntil = 0;
   function render(){
+    if(Date.now() < suppressUntil){ listEl.classList.remove('show'); return; }
     var items = getItems(input.value);
     if(!items.length){ listEl.classList.remove('show'); listEl.innerHTML=''; return; }
     listEl.innerHTML = items.map(function(it){
@@ -1295,10 +1517,15 @@ function attachSuggest(input, listEl, getItems){
         if(b.dataset.val) input.value = b.dataset.val;
         listEl.classList.remove('show');
         input.dispatchEvent(new Event('change'));
+        // বেছে নেওয়ার পরও লেখা বদলানো যাবে — কার্সর শেষে রেখে ফোকাস ফিরিয়ে দিই।
+        suppressUntil = Date.now() + 350;
+        input.focus();
+        try{ input.setSelectionRange(input.value.length, input.value.length); }catch(e){}
       });
     });
   }
   input.addEventListener('focus', render);
+  input.addEventListener('click', render);
   input.addEventListener('input', render);
   input.addEventListener('blur', function(){ setTimeout(function(){ listEl.classList.remove('show'); }, 180); });
 }
@@ -1465,6 +1692,7 @@ $('#saveTravelBtn').addEventListener('click', function(){
   entry.from = from; entry.to = to; entry.vehicle = vehicle; entry.foodType = '';
   state.lastVehicle = vehicle;
   if(rememberVehicle(vehicle)) homeFormFor = '';
+  rememberNewPlaces(entry.from, entry.to);
   upsertLocal(entry);
   editingId = null;
   renderAll(); go('home');
@@ -1478,6 +1706,7 @@ $('#saveFoodBtn').addEventListener('click', function(){
   var old = editingId ? state.entries.filter(function(x){ return x.id===editingId; })[0] : null;
   var entry = baseEntry(old, 'food', old ? old.date : todayStr(), amount, old ? (old.note||'') : '');
   entry.from = ''; entry.to = ''; entry.vehicle = ''; entry.foodType = selectedFood;
+  rememberNewPlaces(entry.from, entry.to);
   upsertLocal(entry);
   editingId = null;
   renderAll(); go('home');
@@ -1600,6 +1829,7 @@ $('#saveInsertBtn').addEventListener('click', function(){
   // Splice into the sequence and renumber; every entry whose ক্রম changed
   // (plus the new one) goes back to pending so the Sheet order updates
   // with the same cte-5 payload — entry IDs stay idempotent.
+  rememberNewPlaces(entry.from, entry.to);
   list.splice(idx + 1, 0, entry);
   var now = new Date().toISOString();
   list.forEach(function(e, i){
@@ -1660,7 +1890,7 @@ function syncNow(manual){
   if(!isConfigured()){ renderSyncBar(); return Promise.resolve(false); }
   var pending = state.entries.filter(function(e){ return e.syncState!=='synced'; });
   var pendingVouchers = state.vouchers.filter(function(v){ return v.syncState!=='synced'; });
-  if(!pending.length && !pendingVouchers.length && !state.pendingRegister){
+  if(!pending.length && !pendingVouchers.length && !state.pendingRegister && !state.pendingPlaces.length){
     if(manual){
       syncing = true; renderSyncBar();
       return postToSheet({action:'ping'}).then(function(){
@@ -1683,6 +1913,7 @@ function syncNow(manual){
   syncing = true; renderSyncBar();
   var payload = {
     action:'sync',
+    newPlaces: state.pendingPlaces.slice(),
     registerName: state.pendingRegister ? state.name : '',
     vouchers: pendingVouchers.map(function(v){
       return { id:v.id, name:v.name, division:v.division||'', designation:v.designation||'',
@@ -1719,11 +1950,19 @@ function syncNow(manual){
       if(ackedVouchers[v.id]) v.syncState='synced';
     });
     if(data.registered) state.pendingRegister = false;
+    if(Array.isArray(data.ackedPlaces)){
+      var ackedPlaces = {};
+      data.ackedPlaces.forEach(function(k){ ackedPlaces[k] = 1; });
+      state.pendingPlaces = state.pendingPlaces.filter(function(r){
+        return !ackedPlaces[r.division+'|'+r.district+'|'+r.thana+'|'+r.place];
+      });
+    }
     var failCount = Object.keys(failed).length;
     state.lastSyncError = failCount ? (bn(failCount)+'টি হিসাব Sheet নেয়নি — হিসাবটা খুলে ঠিক করুন') : '';
     state.lastSyncAt = fmtTime(nowTimeStr());
     persist(); renderAll();
     if(manual && !failCount) toast('সব হিসাব Google Sheet-এ পাঠানো হয়েছে');
+    fetchAreas();
     return !failCount;
   }).catch(function(err){
     state.lastSyncError = err.reason || 'পাঠানো যায়নি';
@@ -2126,6 +2365,7 @@ if(state.name){
   go('name');
 }
 if(isConfigured()){
+  fetchAreas();
   if(pendingCount()) syncNow(false);
   else postToSheet({action:'ping'}).then(function(){ persist(); renderAll(); }).catch(function(){});
 }
@@ -2144,7 +2384,10 @@ window.__cte = {
   hijriShort: hijriShort,
   renderVoucherPrint: renderVoucherPrint,
   printVoucher: printVoucher,
-  openVoucherView: openVoucherView
+  openVoucherView: openVoucherView,
+  areaHierarchy: areaHierarchy,
+  placeMatches: placeMatches,
+  fetchAreas: fetchAreas
 };
 })();
 </script>
