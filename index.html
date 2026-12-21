@@ -27,23 +27,21 @@ body{
 header{background:var(--green);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40}
 header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1}
 #menuBtn{border:0;background:transparent;color:#fff;font-size:24px;line-height:1;padding:6px 8px;cursor:pointer;border-radius:10px}
-#syncDot{width:10px;height:10px;border-radius:50%;background:#9fe8c0;flex:0 0 10px}
-#syncDot.warn{background:#ffd166}
-#syncDot.err{background:#ffb3ab}
-#syncMini{font-size:12.5px;opacity:.95;white-space:nowrap}
+#syncDot{width:12px;height:12px;border-radius:50%;background:#2ee66b;flex:0 0 12px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+#syncDot.warn{background:#ffd21f}
 .drawer-backdrop{position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:70;display:none}
 .drawer-backdrop.show{display:block}
-.drawer{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);background:#fff;z-index:71;transform:translateX(-105%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:0 0 32px rgba(0,0,0,.18)}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);background:#fbfaf5;z-index:71;transform:translateX(-105%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:0 0 32px rgba(0,0,0,.18)}
 .drawer.show{transform:translateX(0)}
 .drawer-head{background:var(--green);color:#fff;padding:18px}
 .drawer-head .app{font-weight:800;letter-spacing:.03em}
 .drawer-head .who{font-size:14px;opacity:.92;margin-top:2px}
-.drawer nav{position:static;display:block;border:0;padding:8px;overflow-y:auto;flex:1}
-.drawer nav button{display:block;width:100%;text-align:left;border:0;background:#fff;color:var(--ink);padding:13px 12px;border-radius:12px;cursor:pointer;font-size:16px}
-.drawer nav button:active{background:var(--green-soft)}
-.drawer .drawer-sync{border-top:1px solid var(--border);padding:13px 16px;font-size:13.5px;color:var(--muted);line-height:1.55}
-.drawer .drawer-sync button{margin-top:8px;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer}
-.drawer .credit{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+.drawer nav{position:static;display:block;border:0;padding:12px;overflow-y:auto;flex:1}
+.drawer nav button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:1px solid #e4ece2;background:#f2f7f1;color:var(--ink);padding:13px 14px;border-radius:14px;cursor:pointer;font-size:16px;font-weight:600;margin-bottom:8px}
+.drawer nav button::after{content:'›';color:#9db8a8;font-size:20px;line-height:1;font-weight:400}
+.drawer nav button:active{background:var(--green-soft);border-color:#c4dccf}
+.drawer .drawer-foot{border-top:1px solid var(--border);padding:13px 16px;font-size:13.5px;color:var(--muted);line-height:1.6;background:#fbfaf5}
+.drawer .credit{margin-top:8px;font-size:13px;color:var(--muted)}
 .drawer .credit b{color:var(--green-dark);font-weight:800;letter-spacing:.02em}
 .region-line{text-align:center;padding:20px 10px 4px}
 .region-line .label{font-size:13.5px;color:var(--muted);font-weight:700}
@@ -59,14 +57,6 @@ header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1}
 .grid-veh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .last-entry{margin-top:14px}
 .last-entry .label{font-size:13.5px;color:var(--muted);font-weight:700;margin:0 2px 7px}
-.syncbar{display:flex;align-items:center;gap:8px;padding:9px 16px;font-size:13.5px;background:var(--green-soft);color:var(--green-dark);border-bottom:1px solid var(--border)}
-.syncbar.warn{background:var(--orange-soft);color:#8a4d03}
-.syncbar.err{background:var(--danger-soft);color:var(--danger)}
-.syncbar .dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:0 0 9px}
-.syncbar.warn .dot{background:var(--orange)}
-.syncbar.err .dot{background:var(--danger)}
-.syncbar .grow{flex:1;line-height:1.4}
-.syncbar button{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 main{flex:1;padding:16px 16px 24px}
 .screen{display:none}
 .screen.on{display:block}
@@ -99,7 +89,6 @@ button{font:inherit}
 .entry .title{font-weight:700;line-height:1.35;word-break:break-word}
 .entry .sub{font-size:13px;color:var(--muted)}
 .entry .money{font-weight:800;white-space:nowrap}
-.entry .pend{font-size:11.5px;color:#8a4d03;background:var(--orange-soft);border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:700;white-space:nowrap}
 .vrow-item{display:flex;gap:11px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px 14px;margin-bottom:9px;cursor:pointer;text-align:left;width:100%}
 .vrow-item .main{flex:1;min-width:0}
 .vrow-item .title{font-weight:800;word-break:break-word}
@@ -193,8 +182,7 @@ nav button.on{color:var(--green);font-weight:800}
   <header>
     <button type="button" id="menuBtn" aria-label="মেনু">☰</button>
     <div class="app">BEFAQ SAFAR</div>
-    <span id="syncMini"></span>
-    <span id="syncDot" title="সিঙ্ক অবস্থা"></span>
+    <span id="syncDot"></span>
   </header>
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer" id="drawer" aria-label="মেনু">
@@ -214,14 +202,12 @@ nav button.on{color:var(--green);font-weight:800}
       <div class="hint" id="drawerArea" style="padding:0 12px 6px;margin-top:0"></div>
       <button type="button" data-menu="vehicles">যানবাহন সাজান</button>
       <button type="button" data-menu="report">রিপোর্ট</button>
-      <button type="button" data-menu="name">নাম বদল</button>
+      <button type="button" data-menu="name">নাম ও ফোন বদল</button>
       <button type="button" data-menu="setup">অ্যাপের তথ্য ও কর্মীদের লিংক</button>
     </nav>
-    <div class="drawer-sync">
-      <div id="syncText">হিসাব ফোনে সেভ আছে</div>
+    <div class="drawer-foot">
       <div id="drawerVersion"></div>
-      <button type="button" id="syncBtn">এখন পাঠান</button>
-      <div class="credit">Developed by <b>Shortcut Solution</b></div>
+      <div class="credit">প্রস্তুতকারক: <b>Shortcut Solution IT</b></div>
     </div>
   </aside>
 
@@ -230,8 +216,8 @@ nav button.on{color:var(--green);font-weight:800}
     <section class="screen" data-screen="name">
       <div class="welcome">
         <div class="mark">য</div>
-        <h2>আপনার নাম লিখুন</h2>
-        <p>এই নামেই Google Sheet-এ আপনার হিসাব জমা হবে।<br>নাম একবার লিখলেই ফোনে সেভ থাকবে।</p>
+        <h2 id="nameTitle">আপনার নাম ও ফোন নম্বর লিখুন</h2>
+        <p id="nameIntro">নাম আর ফোন নম্বর দিয়েই আপনার হিসাব থাকবে।<br>নতুন ফোনে একই নাম ও ফোন নম্বর দিলে আগের হিসাব ফিরে আসবে।</p>
       </div>
       <div class="card">
         <label for="nameInput">নাম</label>
@@ -239,7 +225,9 @@ nav button.on{color:var(--green);font-weight:800}
           <input id="nameInput" autocomplete="off" placeholder="যেমন: রহিম উদ্দিন">
           <div class="suggest-list" id="nameSuggest"></div>
         </div>
-        <div class="hint">আগে এই নামে হিসাব থাকলে লেখার সময় নামটা আসবে—সেটা বেছে নিন। তাহলে একই নামে দুটি শিট হবে না।</div>
+        <label for="phoneInput">ফোন নম্বর</label>
+        <input id="phoneInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="যেমন: 01712345678">
+        <div class="hint">প্রতিবার একই নাম ও একই ফোন নম্বর ব্যবহার করুন, তাহলে সব হিসাব এক জায়গায় থাকবে।</div>
         <div id="knownNamesWrap" style="display:none">
           <div class="section">আগের নাম</div>
           <div class="chips" id="knownNames"></div>
@@ -459,12 +447,12 @@ nav button.on{color:var(--green);font-weight:800}
     <section class="screen" data-screen="setup">
       <div class="card">
         <div class="section" style="margin-top:0">অ্যাপের তথ্য</div>
-        <p class="hint" style="margin-top:0">কর্মীরা এই অ্যাপের লিংক খুলে শুধু নিজের নাম লিখবে। আর কিছু লিখতে হবে না।</p>
-        <p class="hint"><b>সাবধান:</b> লিংকটা শুধু কর্মীদের দিন, বাইরে ছড়াবেন না। লিংক যার কাছে থাকবে, সে হিসাব পাঠাতে পারবে। Google Sheet-টা প্রাইভেট রাখুন, কারো সঙ্গে শেয়ার করবেন না।</p>
+        <p class="hint" style="margin-top:0">কর্মীরা এই অ্যাপের লিংক খুলে নিজের নাম ও ফোন নম্বর লিখবে। আর কিছু লিখতে হবে না।</p>
+        <p class="hint"><b>সাবধান:</b> লিংকটা শুধু কর্মীদের দিন, বাইরে ছড়াবেন না। কারো নাম ও ফোন নম্বর জানা থাকলে সেই নামের হিসাব দেখা যেতে পারে।</p>
         <label for="workerLink">কর্মীদের লিংক</label>
         <input id="workerLink" readonly autocomplete="off">
         <button type="button" class="bigbtn green save" id="copyWorkerLinkBtn">লিংক কপি করুন</button>
-        <button type="button" class="bigbtn outline" id="pingBtn" style="margin-top:10px">Sheet-এর সঙ্গে যোগাযোগ পরীক্ষা করুন</button>
+        <button type="button" class="bigbtn outline" id="pingBtn" style="margin-top:10px">যোগাযোগ পরীক্ষা করুন</button>
         <button type="button" class="bigbtn outline" id="setupBackBtn" style="margin-top:10px">ফিরে যান</button>
         <div class="msg" id="setupMsg"></div>
         <div class="hint" id="versionInfo"></div>
@@ -479,8 +467,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-21-cte-11';
-var SHEET_EXPECTED_VERSION = '2026-12-21-cte-9';
+var APP_VERSION = '2026-12-21-cte-12';
+var CODE_EXPECTED_VERSION = '2026-12-21-cte-12';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য খাবার'];
@@ -501,7 +489,7 @@ var PLACES = [
 ];
 // এলাকার তথ্য: ৮ বিভাগ, ৬৪ জেলা, ৪৯৭ থানা/উপজেলা।
 // উৎস: nuhil/bangladesh-geocode (MIT licence) — অফলাইনেও চলার জন্য অ্যাপে রাখা।
-// Sheet-এর 'এলাকা' ট্যাব থেকে নতুন তথ্য এলে সেটাই আগে ব্যবহার হয়।
+// সার্ভার থেকে এলাকার নতুন তথ্য এলে সেটাই আগে ব্যবহার হয়।
 var BD_AREA_DATA = 'ঢাকা>নারায়ণগঞ্জ=আড়াইহাজার,বন্দর,নারায়ণগঞ্জ সদর,রূপগঞ্জ,সোনারগাঁ;ঢাকা=সাভার,ধামরাই,কেরানীগঞ্জ,নবাবগঞ্জ,দোহার;গাজীপুর=কালীগঞ্জ,কালিয়াকৈর,কাপাসিয়া,গাজীপুর সদর,শ্রীপুর;নরসিংদী=বেলাবো,মনোহরদী,নরসিংদী সদর,পলাশ,রায়পুরা,শিবপুর;টাঙ্গাইল=বাসাইল,ভূয়াপুর,দেলদুয়ার,ঘাটাইল,গোপালপুর,মধুপুর,মির্জাপুর,নাগরপুর,সখিপুর,টাঙ্গাইল সদর,কালিহাতী,ধনবাড়ী;কিশোরগঞ্জ=ইটনা,কটিয়াদী,ভৈরব,তাড়াইল,হোসেনপুর,পাকুন্দিয়া,কুলিয়ারচর,কিশোরগঞ্জ সদর,করিমগঞ্জ,বাজিতপুর,অষ্টগ্রাম,মিঠামইন,নিকলী;মানিকগঞ্জ=হরিরামপুর,সাটুরিয়া,মানিকগঞ্জ সদর,ঘিওর,শিবালয়,দৌলতপুর,সিংগাইর;মুন্সীগঞ্জ=মুন্সীগঞ্জ সদর,শ্রীনগর,সিরাজদিখান,লৌহজং,গজারিয়া,টঙ্গীবাড়ী;শরীয়তপুর=শরীয়তপুর সদর,নড়িয়া,জাজিরা,গোসাইরহাট,ভেদরগঞ্জ,ডামুড্যা;রাজবাড়ী=রাজবাড়ী সদর,গোয়ালন্দ,পাংশা,বালিয়াকান্দি,কালুখালী;মাদারীপুর=মাদারীপুর সদর,শিবচর,কালকিনি,রাজৈর,ডাসার;গোপালগঞ্জ=গোপালগঞ্জ সদর,কাশিয়ানী,টুঙ্গীপাড়া,কোটালীপাড়া,মুকসুদপুর;ফরিদপুর=ফরিদপুর সদর,আলফাডাঙ্গা,বোয়ালমারী,সদরপুর,নগরকান্দা,ভাঙ্গা,চরভদ্রাসন,মধুখালী,সালথা|চট্টগ্রাম>কুমিল্লা=দেবিদ্বার,বরুড়া,ব্রাহ্মণপাড়া,চান্দিনা,চৌদ্দগ্রাম,দাউদকান্দি,হোমনা,লাকসাম,মুরাদনগর,নাঙ্গলকোট,কুমিল্লা আদর্শ সদর,মেঘনা,মনোহরগঞ্জ,সদর দক্ষিণ,তিতাস,বুড়িচং,লালমাই;ফেনী=ছাগলনাইয়া,ফেনী সদর,সোনাগাজী,ফুলগাজী,পরশুরাম,দাগনভূঞা;ব্রাহ্মণবাড়িয়া=ব্রাহ্মণবাড়িয়া সদর,কসবা,নাসিরনগর,সরাইল,আশুগঞ্জ,আখাউড়া,নবীনগর,বাঞ্ছারামপুর,বিজয়নগর;রাঙ্গামাটি=রাঙ্গামাটি সদর,কাপ্তাই,কাউখালী,বাঘাইছড়ি,বরকল,লংগদু,রাজস্থলী,বিলাইছড়ি,জুরাছড়ি,নানিয়ারচর;নোয়াখালী=নোয়াখালী সদর,কোম্পানীগঞ্জ,বেগমগঞ্জ,হাতিয়া,সুবর্ণচর,কবিরহাট,সেনবাগ,চাটখিল,সোনাইমুড়ী;চাঁদপুর=হাইমচর,কচুয়া,শাহরাস্তি,চাঁদপুর সদর,মতলব দক্ষিণ,হাজীগঞ্জ,মতলব উত্তর,ফরিদগঞ্জ;লক্ষ্মীপুর=লক্ষ্মীপুর সদর,কমলনগর,রায়পুর,রামগতি,রামগঞ্জ;চট্টগ্রাম=রাঙ্গুনিয়া,সীতাকুণ্ড,মীরসরাই,পটিয়া,সন্দ্বীপ,বাঁশখালী,বোয়ালখালী,আনোয়ারা,চন্দনাইশ,সাতকানিয়া,লোহাগাড়া,হাটহাজারী,ফটিকছড়ি,রাউজান,কর্ণফুলী;কক্সবাজার=কক্সবাজার সদর,চকরিয়া,কুতুবদিয়া,উখিয়া,মহেশখালী,পেকুয়া,রামু,টেকনাফ,ঈদগাঁও;খাগড়াছড়ি=খাগড়াছড়ি সদর,দিঘীনালা,পানছড়ি,লক্ষীছড়ি,মহালছড়ি,মানিকছড়ি,রামগড়,মাটিরাঙ্গা,গুইমারা;বান্দরবান=বান্দরবান সদর,আলীকদম,নাইক্ষ্যংছড়ি,রোয়াংছড়ি,লামা,রুমা,থানচি|খুলনা>খুলনা=পাইকগাছা,ফুলতলা,দিঘলিয়া,রূপসা,তেরখাদা,ডুমুরিয়া,বটিয়াঘাটা,দাকোপ,কয়রা;বাগেরহাট=ফকিরহাট,বাগেরহাট সদর,মোল্লাহাট,শরণখোলা,রামপাল,মোড়েলগঞ্জ,কচুয়া,মোংলা,চিতলমারী;সাতক্ষীরা=আশাশুনি,দেবহাটা,কলারোয়া,সাতক্ষীরা সদর,শ্যামনগর,তালা,কালিগঞ্জ;যশোর=মণিরামপুর,অভয়নগর,বাঘারপাড়া,চৌগাছা,ঝিকরগাছা,কেশবপুর,যশোর সদর,শার্শা;ঝিনাইদহ=ঝিনাইদহ সদর,শৈলকুপা,হরিণাকুণ্ডু,কালীগঞ্জ,কোটচাঁদপুর,মহেশপুর;মাগুরা=শালিখা,শ্রীপুর,মাগুরা সদর,মহম্মদপুর;নড়াইল=নড়াইল সদর,লোহাগড়া,কালিয়া;কুষ্টিয়া=কুষ্টিয়া সদর,কুমারখালী,খোকসা,মিরপুর,দৌলতপুর,ভেড়ামারা;চুয়াডাঙ্গা=চুয়াডাঙ্গা সদর,আলমডাঙ্গা,দামুড়হুদা,জীবননগর;মেহেরপুর=মুজিবনগর,মেহেরপুর সদর,গাংনী|রাজশাহী>রাজশাহী=পবা,দুর্গাপুর,মোহনপুর,চারঘাট,পুঠিয়া,বাঘা,গোদাগাড়ী,তানোর,বাগমারা;নাটোর=নাটোর সদর,সিংড়া,বড়াইগ্রাম,বাগাতিপাড়া,লালপুর,গুরুদাসপুর,নলডাঙ্গা;নওগাঁ=মহাদেবপুর,বদলগাছী,পত্নিতলা,ধামইরহাট,নিয়ামতপুর,মান্দা,আত্রাই,রাণীনগর,নওগাঁ সদর,পোরশা,সাপাহার;চাঁপাইনবাবগঞ্জ=চাঁপাইনবাবগঞ্জ সদর,গোমস্তাপুর,নাচোল,ভোলাহাট,শিবগঞ্জ;বগুড়া=কাহালু,বগুড়া সদর,সারিয়াকান্দি,শাজাহানপুর,দুপচাঁচিয়া,আদমদিঘি,নন্দিগ্রাম,সোনাতলা,ধুনট,গাবতলী,শেরপুর,শিবগঞ্জ;জয়পুরহাট=আক্কেলপুর,কালাই,ক্ষেতলাল,পাঁচবিবি,জয়পুরহাট সদর;পাবনা=সুজানগর,ঈশ্বরদী,ভাঙ্গুড়া,পাবনা সদর,বেড়া,আটঘরিয়া,চাটমোহর,সাঁথিয়া,ফরিদপুর;সিরাজগঞ্জ=বেলকুচি,চৌহালি,কামারখন্দ,কাজীপুর,রায়গঞ্জ,শাহজাদপুর,সিরাজগঞ্জ সদর,তাড়াশ,উল্লাপাড়া|রংপুর>রংপুর=রংপুর সদর,গংগাচড়া,তারাগঞ্জ,বদরগঞ্জ,মিঠাপুকুর,পীরগঞ্জ,কাউনিয়া,পীরগাছা;দিনাজপুর=নবাবগঞ্জ,বীরগঞ্জ,ঘোড়াঘাট,বিরামপুর,পার্বতীপুর,বোচাগঞ্জ,কাহারোল,ফুলবাড়ী,দিনাজপুর সদর,হাকিমপুর,খানসামা,বিরল,চিরিরবন্দর;কুড়িগ্রাম=কুড়িগ্রাম সদর,নাগেশ্বরী,ভুরুঙ্গামারী,ফুলবাড়ী,রাজারহাট,উলিপুর,চিলমারী,রৌমারী,চর রাজিবপুর;গাইবান্ধা=সাদুল্লাপুর,গাইবান্ধা সদর,পলাশবাড়ী,সাঘাটা,গোবিন্দগঞ্জ,সুন্দরগঞ্জ,ফুলছড়ি;লালমনিরহাট=লালমনিরহাট সদর,কালীগঞ্জ,হাতীবান্ধা,পাটগ্রাম,আদিতমারী;নীলফামারী=সৈয়দপুর,ডোমার,ডিমলা,জলঢাকা,কিশোরগঞ্জ,নীলফামারী সদর;পঞ্চগড়=পঞ্চগড় সদর,দেবীগঞ্জ,বোদা,আটোয়ারী,তেতুলিয়া;ঠাকুরগাঁও=ঠাকুরগাঁও সদর,পীরগঞ্জ,রাণীশংকৈল,হরিপুর,বালিয়াডাঙ্গী,রূহিয়া,ভূল্লী|বরিশাল>বরিশাল=বরিশাল সদর,বাকেরগঞ্জ,বাবুগঞ্জ,উজিরপুর,বানারীপাড়া,গৌরনদী,আগৈলঝাড়া,মেহেন্দিগঞ্জ,মুলাদী,হিজলা;পটুয়াখালী=বাউফল,পটুয়াখালী সদর,দুমকি,দশমিনা,কলাপাড়া,মির্জাগঞ্জ,গলাচিপা,রাঙ্গাবালী;ভোলা=ভোলা সদর,বোরহান উদ্দিন,চরফ্যাশন,দৌলতখান,মনপুরা,তজুমদ্দিন,লালমোহন;পিরোজপুর=পিরোজপুর সদর,নাজিরপুর,কাউখালী,ইন্দুরকানী,ভান্ডারিয়া,মঠবাড়ীয়া,নেছারাবাদ;ঝালকাঠি=ঝালকাঠি সদর,কাঠালিয়া,নলছিটি,রাজাপুর;বরগুনা=আমতলী,বরগুনা সদর,বেতাগী,বামনা,পাথরঘাটা,তালতলী|সিলেট>সিলেট=বালাগঞ্জ,বিয়ানীবাজার,বিশ্বনাথ,কোম্পানীগঞ্জ,ফেঞ্চুগঞ্জ,গোলাপগঞ্জ,গোয়াইনঘাট,জৈন্তাপুর,কানাইঘাট,সিলেট সদর,জকিগঞ্জ,দক্ষিণ সুরমা,ওসমানী নগর;মৌলভীবাজার=বড়লেখা,কমলগঞ্জ,কুলাউড়া,মৌলভীবাজার সদর,রাজনগর,শ্রীমঙ্গল,জুড়ী;হবিগঞ্জ=নবীগঞ্জ,বাহুবল,আজমিরীগঞ্জ,বানিয়াচং,লাখাই,চুনারুঘাট,হবিগঞ্জ সদর,মাধবপুর,শায়েস্তাগঞ্জ;সুনামগঞ্জ=সুনামগঞ্জ সদর,শান্তিগঞ্জ,বিশ্বম্ভরপুর,ছাতক,জগন্নাথপুর,দোয়ারাবাজার,তাহিরপুর,ধর্মপাশা,জামালগঞ্জ,শাল্লা,দিরাই,মধ্যনগর|ময়মনসিংহ>ময়মনসিংহ=ফুলবাড়ীয়া,ত্রিশাল,ভালুকা,মুক্তাগাছা,ময়মনসিংহ সদর,ধোবাউড়া,ফুলপুর,হালুয়াঘাট,গৌরীপুর,গফরগাঁও,ঈশ্বরগঞ্জ,নান্দাইল,তারাকান্দা;জামালপুর=জামালপুর সদর,মেলান্দহ,ইসলামপুর,দেওয়ানগঞ্জ,সরিষাবাড়ী,মাদারগঞ্জ,বকশীগঞ্জ;শেরপুর=শেরপুর সদর,নালিতাবাড়ী,শ্রীবরদী,নকলা,ঝিনাইগাতী;নেত্রকোণা=বারহাট্টা,দুর্গাপুর,কেন্দুয়া,আটপাড়া,মদন,খালিয়াজুরী,কলমাকান্দা,মোহনগঞ্জ,পূর্বধলা,নেত্রকোণা সদর';
 // ইউনিয়ন: সারা দেশের ৪,৫৩৮টি ইউনিয়ন, থানা অনুযায়ী সাজানো
 // (BD_AREA_DATA-র থানার ক্রমে; ';' = থানা, '|' = ইউনিয়ন)।
@@ -515,8 +503,8 @@ var ALIASES = {'dhaka':'ঢাকা অফিস','sayedabad':'সায়ে�
 
 // ---------- state ----------
 function defaultState(){
-  return { name:'', knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
-           settings:{endpointUrl:''}, sheetVersion:'', lastSyncAt:'', lastSyncError:'',
+  return { name:'', phone:'', knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
+           settings:{endpointUrl:''}, codeVersion:'', lastSyncAt:'', lastSyncError:'',
            pendingRegister:false, lastVehicle:'রিকশা', vehicles:null,
            area:null, areaCache:null, pendingPlaces:[] };
 }
@@ -528,6 +516,7 @@ try{
 if(!Array.isArray(state.entries)) state.entries = [];
 if(!Array.isArray(state.vouchers)) state.vouchers = [];
 if(!Array.isArray(state.knownNames)) state.knownNames = [];
+if(typeof state.phone !== 'string') state.phone = '';
 if(!state.settings || typeof state.settings!=='object') state.settings = {endpointUrl:''};
 if(!state.area || typeof state.area!=='object') state.area = null;
 if(!Array.isArray(state.areaCache)) state.areaCache = null;
@@ -558,6 +547,8 @@ function rememberVehicle(name){
   return true;
 }
 function migrate(){
+  if(state.sheetVersion && !state.codeVersion) state.codeVersion = state.sheetVersion;
+  delete state.sheetVersion;
   state.settings = { endpointUrl: state.settings.endpointUrl || '' };
   if(!Array.isArray(state.vehicles) || !state.vehicles.length){
     state.vehicles = DEFAULT_VEHICLES.slice();
@@ -801,9 +792,8 @@ function entrySub(e){
   return bits.filter(Boolean).join(' • ');
 }
 function entryHtml(e, clickable){
-  var pend = e.syncState!=='synced' ? '<span class="pend">পাঠানো বাকি</span>' : '';
   var inner = '<span class="ico'+(e.type==='food'?' food':'')+'">'+(e.type==='food'?'খ':'য')+'</span>'
-    + '<span class="main"><span class="title">'+esc(entryTitle(e))+pend+'</span>'
+    + '<span class="main"><span class="title">'+esc(entryTitle(e))+'</span>'
     + '<div class="sub">'+esc(entrySub(e))+'</div></span>'
     + '<span class="money">'+money(e.amount)+'</span>';
   if(clickable) return '<button type="button" class="entry" data-entry="'+esc(e.id)+'">'+inner+'</button>';
@@ -854,45 +844,19 @@ function renderHeader(){
   $('#drawerWho').textContent = state.name || '';
   $('#drawerArea').textContent = state.area
     ? 'আপনার এলাকা: ' + state.area.thana + ', ' + state.area.district : '';
-  var versionLine = 'অ্যাপ সংস্করণ: ' + APP_VERSION
-    + (state.sheetVersion
-        ? ' • Sheet কোড সংস্করণ: ' + state.sheetVersion + (state.sheetVersion===SHEET_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)')
+  $('#drawerVersion').innerHTML = 'অ্যাপ সংস্করণ: ' + esc(APP_VERSION)
+    + (state.codeVersion
+        ? '<br>কোড সংস্করণ: ' + esc(state.codeVersion) + (state.codeVersion===CODE_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)')
         : '');
-  $('#drawerVersion').textContent = versionLine;
 }
+// ওপরে শুধু একটা বিন্দু: সব আপডেট থাকলে সবুজ, বাকি থাকলে হলুদ।
+// কোথাও কোনো লেখা থাকবে না।
 function renderSyncBar(){
-  var dot = $('#syncDot'), mini = $('#syncMini'), text = $('#syncText'), btn = $('#syncBtn');
+  var dot = $('#syncDot');
+  if(!dot) return;
   var pending = pendingCount();
-  dot.className = ''; mini.textContent = '';
-  var bar = { classList: { add: function(c){ dot.className = c; } } };
-  if(!isConfigured()){
-    bar.classList.add('warn');
-    text.textContent = 'Google Sheet এখনো যুক্ত হয়নি — হিসাব ফোনেই সেভ আছে' + (pending ? ' ('+bn(pending)+'টি পাঠানো বাকি)' : '');
-    btn.textContent = 'তথ্য';
-  } else if(syncing){
-    text.textContent = 'Google Sheet-এ পাঠানো হচ্ছে…';
-    btn.textContent = 'অপেক্ষা করুন';
-  } else if(pending){
-    bar.classList.add(state.lastSyncError ? 'err' : 'warn');
-    text.textContent = bn(pending) + 'টি হিসাব পাঠানো বাকি'
-      + (state.lastSyncError ? ' — ' + state.lastSyncError : ' — ইন্টারনেট এলে নিজে থেকে যাবে');
-    btn.textContent = 'এখন পাঠান';
-  } else if(state.lastSyncError){
-    bar.classList.add('warn');
-    text.textContent = state.lastSyncError;
-    btn.textContent = 'আবার দেখুন';
-  } else {
-    text.textContent = 'সব হিসাব Google Sheet-এ পাঠানো হয়েছে'
-      + (state.lastSyncAt ? ' • শেষ পাঠানো: ' + state.lastSyncAt : '');
-    btn.textContent = 'আবার দেখুন';
-  }
-  mini.textContent = pending ? (bn(pending) + 'টি বাকি') : '';
+  dot.className = (!isConfigured() || syncing || pending || state.lastSyncError) ? 'warn' : '';
 }
-$('#syncBtn').addEventListener('click', function(){
-  if(!isConfigured()){ openSetup(); return; }
-  syncNow(true);
-});
-
 
 // ---------- home (minimal: region, voucher total, entry form, latest) ----------
 var homeMode = 'travel';
@@ -1032,7 +996,6 @@ function renderHome(){
         + '<button type="button" class="entry" id="latestEntryBtn">'
         + '<span class="ico'+(latest.type==='food'?' food':'')+'">'+(latest.type==='food'?'খ':'য')+'</span>'
         + '<span class="main"><span class="title">'+esc(entryTitle(latest))
-        + (latest.syncState!=='synced' ? '<span class="pend">পাঠানো বাকি</span>' : '')
         + '</span><div class="sub">'+esc(latest.type==='travel' ? latest.vehicle : '')+'</div></span>'
         + '<span class="money">'+money(latest.amount)+'</span></button></div>'
       : '';
@@ -1107,7 +1070,7 @@ $$('#drawerNav button').forEach(function(btn){
     } else if(action==='report'){
       renderReportHead(); go('report');
     } else if(action==='name'){
-      $('#nameInput').value = state.name || ''; renderKnownNames(); go('name');
+      openNameScreen();
     } else if(action==='setup'){
       openSetup();
     }
@@ -1169,8 +1132,10 @@ $('#vehiclesBackBtn').addEventListener('click', function(){ renderHome(); go('ho
 
 // ---------- voucher form ----------
 var editingVoucherId = null;
+var copyFromVoucherId = null;
 function openVoucherForm(voucher){
   editingVoucherId = voucher ? voucher.id : null;
+  copyFromVoucherId = null;
   $('#voucherFormTitle').textContent = voucher ? 'ভাউচারের তথ্য বদলান' : 'নতুন ভাউচার';
   $('#saveVoucherBtn').textContent = voucher ? 'সেভ করুন' : 'ভাউচার শুরু করুন';
   $('#divisionInput').value = voucher ? (voucher.division || '') : '';
@@ -1182,7 +1147,28 @@ function openVoucherForm(voucher){
     ? 'আগের হিসাবগুলো এই ভাউচারে রাখা হয়েছে। বিতরণী অঞ্চল লিখে সেভ করুন।' : '', true);
   go('voucherForm');
 }
-$('#cancelVoucherBtn').addEventListener('click', function(){ editingVoucherId=null; go('home'); });
+// আগের ভাউচার পুরোপুরি কপি করে নতুন তারিখে নতুন ভাউচার।
+// তথ্য আগে থেকে বসানো থাকবে, বদলে নেওয়া যাবে; হিসাবগুলোও কপি হবে।
+function openCopyVoucher(id){
+  var src = voucherById(id); if(!src) return;
+  editingVoucherId = null;
+  copyFromVoucherId = id;
+  $('#voucherFormTitle').textContent = 'ভাউচার কপি করে নতুন ভাউচার';
+  $('#saveVoucherBtn').textContent = 'কপি করে ভাউচার শুরু করুন';
+  $('#divisionInput').value = src.division || '';
+  $('#designationInput').value = src.designation || '';
+  $('#regionInput').value = src.region && src.region!=='—' ? src.region : '';
+  $('#purposeInput').value = src.purpose || '';
+  showMsg('#voucherMsg', 'আগের ভাউচারের সব হিসাব (' + bn(voucherEntries(id).length)
+    + 'টি) নতুন তারিখে কপি হবে। অঞ্চল বা কারণ বদলাতে চাইলে এখানেই বদলে নিন।', true);
+  go('voucherForm');
+}
+function addDaysStr(ds, days){
+  var d = parseDate(ds); if(!d) return ds;
+  d.setDate(d.getDate() + days);
+  return todayStr(d);
+}
+$('#cancelVoucherBtn').addEventListener('click', function(){ editingVoucherId=null; copyFromVoucherId=null; go('home'); });
 $('#saveVoucherBtn').addEventListener('click', function(){
   var division = $('#divisionInput').value.trim().replace(/\s+/g,' ');
   var designation = $('#designationInput').value.trim().replace(/\s+/g,' ');
@@ -1223,8 +1209,36 @@ $('#saveVoucherBtn').addEventListener('click', function(){
                syncState: 'pending' };
     state.vouchers.push(nv);
     state.currentVoucherId = nv.id;
+    var copied = 0;
+    if(copyFromVoucherId){
+      var src = voucherById(copyFromVoucherId);
+      if(src){
+        var srcList = sortEntries(voucherEntries(src.id));
+        var srcStart = srcList.length
+          ? srcList.map(function(e){ return e.date; }).sort()[0]
+          : (src.startDate || todayStr());
+        var offset = Math.round((parseDate(todayStr()) - parseDate(srcStart)) / 86400000);
+        var nowIso = new Date().toISOString();
+        srcList.forEach(function(e, i){
+          state.entries.push({
+            id: uid('e'), voucherId: nv.id, region: region, name: state.name,
+            type: e.type, date: addDaysStr(e.date, offset), time: e.time || '',
+            seq: i + 1, amount: e.amount, note: e.note || '',
+            from: e.from || '', to: e.to || '', vehicle: e.vehicle || '',
+            foodType: e.foodType || '',
+            createdAt: nowIso, updatedAt: nowIso,
+            syncState: 'pending', deleted: false, everSynced: false
+          });
+          copied++;
+        });
+        nv.nextSeq = copied + 1;
+      }
+      copyFromVoucherId = null;
+    }
+    homeFormFor = '';
     persist(); renderAll(); go('home');
-    toast('ভাউচার শুরু হয়েছে: ' + region);
+    toast(copied ? 'ভাউচার কপি হয়েছে: ' + region + ' (' + bn(copied) + 'টি হিসাব)'
+                 : 'ভাউচার শুরু হয়েছে: ' + region);
   }
   syncNow(false);
 });
@@ -1259,6 +1273,7 @@ function openVoucherView(id){
     html += '<button type="button" class="bigbtn outline" id="vvResumeBtn">আবার চালু করুন</button>';
   }
   html += '<button type="button" class="bigbtn outline" id="vvEditBtn" style="margin-top:10px">ভাউচারের তথ্য বদলান</button>';
+  html += '<button type="button" class="bigbtn green" id="vvCopyBtn" style="margin-top:10px">পুরো ভাউচার কপি করুন</button>';
   $('#voucherViewBox').innerHTML = html;
   $('#voucherViewEntries').innerHTML = '<div class="section">দিন অনুযায়ী হিসাব</div>'
     + (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন।</p>' : '')
@@ -1268,6 +1283,7 @@ function openVoucherView(id){
   $('#vvPdfBtn').addEventListener('click', function(){ printVoucher(id); });
   $('#vvExcelBtn').addEventListener('click', function(){ downloadVoucherExcel(id); });
   $('#vvEditBtn').addEventListener('click', function(){ openVoucherForm(voucherById(id)); });
+  $('#vvCopyBtn').addEventListener('click', function(){ openCopyVoucher(id); });
   var resume = $('#vvResumeBtn');
   if(resume) resume.addEventListener('click', function(){
     var vv = voucherById(id);
@@ -1290,7 +1306,7 @@ $('#voucherBackBtn').addEventListener('click', function(){ renderHome(); go('hom
 
 // ---------- এলাকা (বিভাগ → জেলা → থানা) ----------
 // Embedded BD_AREA_DATA is the offline fallback. When online the app
-// fetches the Sheet's 'এলাকা' tab (GET ?action=areas) and caches it on
+// fetches the saved 'এলাকা' list (GET ?action=areas) and caches it on
 // the phone; Md/worker-added place rows there then drive suggestions.
 function parseEmbeddedAreas(){
   var out = {};
@@ -1312,8 +1328,42 @@ Object.keys(EMBEDDED_AREAS).forEach(function(div){
     EMBEDDED_AREAS[div][dist].forEach(function(t){ THANA_ORDER.push(div+'|'+dist+'|'+t); });
   });
 });
+var BASE_THANA_COUNT = THANA_ORDER.length;
+// মহানগর থানা (ঢাকা ৫০, চট্টগ্রাম ১৬, রাজশাহী ১২, খুলনা ৮, গাজীপুর ৮,
+// সিলেট ৬, রংপুর ৬, বরিশাল ৪) — উৎস: বাংলাদেশের থানার তালিকা
+// (bn.wikipedia) ও সংশ্লিষ্ট মহানগর পুলিশের তালিকা।
+var CITY_THANA_DATA = 'ঢাকা|ঢাকা=কোতোয়ালী,চকবাজার,লালবাগ,বংশাল,সূত্রাপুর,কামরাঙ্গীরচর,যাত্রাবাড়ী,কদমতলী,শ্যামপুর,ডেমরা,গেন্ডারিয়া,ওয়ারী,মতিঝিল,পল্টন,শাহজাহানপুর,সবুজবাগ,মুগদা,খিলগাঁও,রামপুরা,রমনা,শাহবাগ,ধানমন্ডি,কলাবাগান,নিউ মার্কেট,হাজারীবাগ,মিরপুর,পল্লবী,রূপনগর,ভাষানটেক,কাফরুল,দারুস সালাম,শাহ আলী,মোহাম্মদপুর,তেজগাঁও,তেজগাঁও শিল্পাঞ্চল,হাতিরঝিল,শেরে বাংলা নগর,আদাবর,গুলশান,বনানী,ক্যান্টনমেন্ট,খিলক্ষেত,ভাটারা,বাড্ডা,উত্তরা পূর্ব,উত্তরা পশ্চিম,বিমানবন্দর,তুরাগ,উত্তরখান,দক্ষিণখান;ঢাকা|গাজীপুর=জয়দেবপুর,টঙ্গী পূর্ব,টঙ্গী পশ্চিম,কোনাবাড়ী,বাসন,গাছা,পূবাইল,কাশিমপুর;চট্টগ্রাম|চট্টগ্রাম=কোতোয়ালী,পাঁচলাইশ,চান্দগাঁও,ডবলমুরিং,বন্দর,পাহাড়তলী,খুলশী,পতেঙ্গা,বাকলিয়া,বায়েজিদ বোস্তামী,হালিশহর,কর্ণফুলী,চকবাজার,সদরঘাট,আকবর শাহ,ইপিজেড;রাজশাহী|রাজশাহী=বোয়ালিয়া,রাজপাড়া,বিমানবন্দর,কর্ণহার,কাটাখালী,কাশিয়াডাঙ্গা,চন্দ্রিমা,দামকুড়া,পবা,বেলপুকুর,মতিহার,শাহমখদুম;খুলনা|খুলনা=কোতোয়ালী,দৌলতপুর,খালিশপুর,খানজাহান আলী,আড়ংঘাটা,লবণচরা,সোনাডাঙ্গা,হরিণটানা;সিলেট|সিলেট=কোতোয়ালী,বিমানবন্দর,জালালাবাদ,শাহপরাণ,মোগলাবাজার,দক্ষিণ সুরমা;রংপুর|রংপুর=কোতোয়ালী,পরশুরাম,তাজহাট,মাহিগঞ্জ,হাজিরহাট,হারাগাছ;বরিশাল|বরিশাল=কোতোয়ালী,বিমানবন্দর,বন্দর,কাউনিয়া';
+// শহরের অন্য বাদ-পড়া থানা (একই উৎস থেকে যাচাই করা)।
+var EXTRA_THANA_DATA = 'ঢাকা|ঢাকা=দক্ষিণ কেরানীগঞ্জ,আশুলিয়া;ঢাকা|নারায়ণগঞ্জ=ফতুল্লা,সিদ্ধিরগঞ্জ;চট্টগ্রাম|কুমিল্লা=কোতোয়ালী;ময়মনসিংহ|ময়মনসিংহ=কোতোয়ালী';
+function parseThanaGroups(data){
+  var out = {};
+  data.split(';').forEach(function(part){
+    var j = part.indexOf('=');
+    out[part.slice(0, j)] = part.slice(j + 1).split(',').filter(Boolean);
+  });
+  return out;
+}
+var CITY_THANAS = parseThanaGroups(CITY_THANA_DATA);
+var EXTRA_THANAS = parseThanaGroups(EXTRA_THANA_DATA);
+[CITY_THANAS, EXTRA_THANAS].forEach(function(groups){
+  Object.keys(groups).forEach(function(key){
+    groups[key].forEach(function(t){
+      var full = key + '|' + t;
+      if(THANA_ORDER.indexOf(full) < 0) THANA_ORDER.push(full);
+    });
+  });
+});
+function cityThanasFor(div, dist){ return CITY_THANAS[div+'|'+dist] || []; }
 var UNION_GROUPS = BD_UNION_DATA.split(';');
+while(UNION_GROUPS.length < THANA_ORDER.length) UNION_GROUPS.push('');
+// মহানগর/শহরের থানার এলাকার নাম (OpenStreetMap বাংলা নাম,
+// থানার কেন্দ্রের নৈকট্য অনুযায়ী সাজানো; © OpenStreetMap contributors, ODbL)।
+// ক্রম: BASE_THANA_COUNT-এর পরের থানাগুলোর ক্রমে।
+var BD_CITY_PLACE_DATA = ';মুকিম কাটরা|মৌলভীবাজার|চুড়িহাট্টা|রহমতগঞ্জ|বেগম বাজার|নলগোলা|বেচারাম দেউড়ি|কামালবাগ|সাত রওজা|খাজে দেওয়ান|আরমানিটোলা|ইসলামবাগ|বকশীবাজার|বাবু বাজার|জিঞ্জিরা;আমলিগোলা|শহীদনগর|শেখ সাহেব বাজার|চৌধুরী বাজার|নগর বেলতলী|কাশ্মীরিতলা|রহমতবাগ|রঘুনাথপুর|আজিমপুর|করিমবাগ|মালিটোলা|কুমিল্লাপাড়া|মুসলিমবাগ|নবাবগঞ্জ|নিজামবাগ;নাজিরা বাজার|সিক্কাটুলি|আলু বাজার|কসাইটুলী|নয়াবাজার|মালিটোলা|মাহুৎটুলী|সিদ্দিক বাজার|জিন্দাবাহার|তাঁতি বাজার|রায় সাহেব বাজার|কায়েতটুলি|আনন্দবাজার|ফুলবাড়িয়া|নিমতলী;শিংটোলা|ডালপট্টি|কুলুটোলা|লক্ষ্মীবাজার|কাগজিটোলা|বানিয়া নগর|ফরাশগঞ্জ|ধোলাইখাল|শ্যামবাজার|বাংলাবাজার|মালাকারটোলা|নারিন্দা|কলতাবাজার|ঋষিপাড়া|পাটুয়াটুলি;টেকেরহাটি|আলী নগর|আমিনবাগ|জান্নাতবাগ|নবীনগর|নীলকমল আবাসিক এলাকা|হুজুরপাড়া|খলিফা ঘাট|হাসান নগর|সুলতানগঞ্জ|বড়গ্রাম|ইসলাম নগর|মুন্সিহাটি|রসূলপুর|মোমিনবাগ;উত্তর যাত্রাবাড়ী|পশ্চিম যাত্রাবাড়ী|দক্ষিণ যাত্রাবাড়ী|কুতুবখালী|দক্ষিণ কুতুবখালী|সায়দাবাদ|ধোলাইরপাড়|ধলপুর|কবিরাজবাগ|করাতিটোলা|পশ্চিম ধোলাইরপাড়|পূর্ব ধোলাইরপাড়|রসুলপুর|কাজলা|দক্ষিণ কাজলা;মোহাম্মদবাগ|স্মৃতিধারা|মেরাজনগর|মুন্সিবাগ|মদিনাবাগ|হাবিব নগর|জনতাবাগ|মুজাহিদ নগর|রায়েরবাগ|পলাশপুর|পাগলা|নূরপুর|রশিদবাগ|ইসলামনগর|তুষারধারা;আলমবাগ|আলীবহর|নতুন জুরাইন|পূর্ব জুরাইন|মুরাদপুর|জুরাইন|পোস্তগোলা|জনতা মার্কেট|হাসনাবাদ|দোলেশ্বর|মোকামপাড়া|ইকুরিয়া|বসুন্ধরা রিভারভিউ;চনপাড়া|চনপাড়া পুনর্বাসন|স্টাফ কোয়ার্টার|তারাবো|হাজীনগর|পূর্বপাড়া পাইটি|পাইটি|সারুলিয়া|পশ্চিমপাড়া পাইটি|বামৈল|আমুলিয়া|ছোট পাইটি|বক্স নগর|মুগরাকুল|ডগাইর;ধূপখোলা|মিল ব্যারাক|মীর হাজিরবাগ|বাংলাদেশ ব্যাংক কলোনী|আলমগঞ্জ|ফরিদাবাদ|দয়াগঞ্জ|পশ্চিম জুরাইন|মিরেরবাগ|টিলাবাড়ী;ঠাটারী বাজার|নবাবপুর|কাপ্তান বাজার|টিকাটুলি|স্বামীবাগ;আরামবাগ|দক্ষিণ কমলাপুর|দিলকুশা|কমলাপুর|ব্যাংক কলোনী|গোপীবাগ|টিটিপাড়া;বিজয়নগর|সেগুনবাগিচা|নয়া পল্টন|ফকিরাপুল|গুলিস্তান|শান্তিনগর;শাহজাহানপুর রেলওয়ে কলোনি|দক্ষিণ শাহজাহানপুর|উত্তর শাহজাহানপুর|শহীদবাগ|উত্তর বাসাবো|মোমেনবাগ|রাজারবাগ|শান্তিবাগ|শান্তিপুর|চামেলিবাগ;দক্ষিণ বাসাবো|মায়াকানন|আহমদবাগ|সবুজকানন|মধ্য বাসাবো|বাসাবো|কদমতলা|ছায়াবিথি|পূর্ব বাসাবো|দক্ষিণ গোড়ান|বাগানবাড়ি|দক্ষিণ মাদারটেক|মাদারটেক|উত্তর মাদারটেক|এলাহিবাগ;জান্নাতবাগ|মদীনাবাগ|দক্ষিণ মুগদা|শান্তিধারা সোসাইটি|উত্তর মুগদা|খালপাড়|উত্তর মানিকনগর|আনন্দধারা|উত্তর মান্ডা|মান্ডা|মানিকনগর|পূর্ব মানিকনগর|পুকুরপাড়|দক্ষিণ মান্ডা|বালুর মাঠ;তালতলা|রিয়াজবাগ|নতুনবাগ|তিলপাপাড়া|গুলবাগ|প্রভাতিবাগ|বকশীবাগ|চৌধুরীপাড়া|সিপাহীবাগ|উত্তর গোড়ান|মালিবাগ|ভূইয়াপাড়া|আদর্শবাগ|গোড়ান|নুরবাগ;পলাশবাগ|পূর্ব রামপুরা|পশ্চিম রামপুরা|পূর্ব হাজিপাড়া|উলন|হাজীপাড়া|মহানগর|পশ্চিম হাজিপাড়া|বাগিচারটেক|মীরবাগ|পূর্ব নয়াটোলা|বনশ্রী;সবজি বাগান|কাকরাইল|ইস্কাটন গার্ডেন|সিদ্ধেশ্বরী|নিউ ইস্কাটন|মগবাজার|ওয়ারলেস|পেয়ারাবাগ;পরিবাগ|হাতিরপুল|কাঁটাবন|বাংলা মোটর|নীলক্ষেত;মধুবাজার|স্টাফ কোয়ার্টার|জিগাতলা|শংকর|নিমতলা|রায়ের বাজার|জাফরাবাদ|সুলতানগঞ্জ;লেক সার্কাস|পান্থপথ|শুক্রাবাদ|কাঠালবাগান|রাজাবাজার|সোবহানবাগ|কাওরান বাজার;;নবীপুর|বটতলা|বুরহানপুর|হাজারীবাগ ট্যানারি এলাকা|গজমহল|মনেশ্বর|নিঝুম আবাসিক এলাকা|শিকারিতলা বস্তি|ভূঁইয়া এস্টেট|পিলখানা|ঝাউ চর|সনাতনগড়|তল্লাবাগ|কালুনগর|এনায়েতগঞ্জ;মিরপুর ৬|মিরপুর ৭|মিরপুর ১০|ফলপট্টি|খৃষ্টান পাড়া|মিরপুর ১১|সেনপাড়া পর্বতা|পূর্ব মনিপুর;বর্ধিত পল্লবী|দুয়ারিপাড়া|পল্লবী ২|ইস্টার্ন হাউজিং|মিরপুর ১২|আলুব্দি|মিরপুর সেনানিবাস|মিরপুর ডিওএইচএস|মিরপুর ৯|সাগুফতা|সেক্টর ১৭|সেক্টর ১৮|বিরুলিয়া|সাদুল্লাপুর;শিয়ালবাড়ী|মিরপুর ৩|কাজি ফুরি|গোড়ান চটবাড়ী|নবাবেরবাগ|বনগ্রাম;ধামালকোট|মাটিকাটা|পলাশ নগর|নামাপাড়া|বাইশটেকি|মিরপুর ১৫|বাউনিয়াবাদ|লালমাটি|মানিকদি|মিরপুর ১৩|কালশী|মাস্টারটেক|বালুঘাট|বারুনটেক|তালতলা;পূর্ব কাফরুল|উত্তর কাফরুল|দক্ষিণ কাফরুল|রজনীগন্ধা|দক্ষিণ ইব্রাহিমপুর|ইব্রাহিমপুর|কচুক্ষেত|উত্তর ইব্রাহিমপুর|পূর্ব শেওড়াপাড়া|সেনাপল্লী|মিরপুর ১৪|পশ্চিম কাফরুল|শেওড়াপাড়া|পশ্চিম শেওড়াপাড়া|মুক্তি হাউজিং;মনসুরাবাদ|কল্যাণপুর|কমফোর্ট হাউজিং|গৈদারটেক|নন্দেরবাগ|সড়ক গবেষণাগার|বাতেন নগর|দক্ষিণ পাইকপাড়া|১ম কলোনী|গাবতলী|বাসুপাড়া|ঝিলপাড়|বাগবাড়ী|আমতলা|আনন্দনগর;শাহ আলী বাগ|কলওয়ালা পাড়া|জনতা হাউজিং|বসতি হাউজিং|দক্ষিণ বিশিল|আহমেদ নগর|মিরপুর ১|হাবুলের পুকুরপাড়|বিশিল|বিহারিপাড়া|বড়বাগ|পশ্চিম মনিপুর|মোল্লাপাড়া|মিরপুর ২|স্টাফ কোয়ার্টার;আজিজ মহল্লা|জাপান গার্ডেন সিটি|জেনেভা ক্যাম্প|বাঁশবাড়ি|চানমিয়া হাউজিং|মোহাম্মদিয়া হাউজিং সোসাইটি|কাটাসুর|স্বপ্ননীড় হাউজিং|মোহাম্মদিয়া হাউজিং লি:|লালমাটিয়া|গ্রীন ভিউ হাউজিং|কাদেরাবাদ হাউজিং|চাঁদ উদ্যান;তেজকুনিপাড়া|এলেনবাড়ী|ফার্মগেট|মণিপুরি পাড়া|তেজতুরী বাজার|পশ্চিম নাখালপাড়া|নাখালপাড়া|শাহীনবাগ|আরজতপাড়া;তেজগাঁও শিল্প এলাকা|কুনীপাড়া|বেগুনবাড়ী|মধুবাগ|পূর্ব নাখালপাড়া|নিকেতন|নয়াটোলা;মেরুল বাড্ডা|দাসপাড়া|দক্ষিণ বাড্ডা|আনন্দ নগর|আফতাবনগর|আঙ্গারজোড়া;শের-এ-বাংলা নগর|আগারগাঁও|পশ্চিম আগারগাঁও|তালতলা|দক্ষিণ পীরেরবাগ;ঢাকা হাউজিং|টিক্কাপাড়া|বিজলি মহল্লা|জহুরী মহল্লা|শেখেরটেক|পিসিকালচার হাউজিং|শ্যামলী|আব্দুল রফিক হাউজিং|প্রমিনেন্ট হাউজিং|উত্তর শ্যামলী;গুলশান ২|শাহজাদপুর|গুলশান ১;কড়াইল|চেয়ারম্যান বাড়ি|মহাখালী;ঢাকা সেনানিবাস|নির্ঝর আবাসিক|লালসরাই|বারিধারা ডিওএইচএস|জিয়া কলোনি;খানপাড়া|নিকুঞ্জ|নামাপাড়া|নিকুঞ্জ ২|কুরাতলি|নিকুঞ্জ ১|টানপাড়া|ব্লক জি|ব্লক সি|কুড়িল|ব্লক এফ|ব্লক এইচ|আশিয়ান সিটি|বসুন্ধরা আবাসিক এলাকা|জোয়ার সাহারা;নুরের চালা|নয়ানগর|সোলমাইদ|খিলবাড়িরটেক|নতুন বাজার|পূর্ব নুরের চালা|নাসিরেরটেক|বারিধারা|ব্লক ই|ব্লক এ|ব্লক বি|নদ্দা|কালাচাঁদপুর|ব্লক ডি|ব্লক আই;উত্তর বাড্ডা|টেকপাড়া|মধ্য বাড্ডা|গুপিপাড়া|সোনাকাটরা|সাতারকুল|দাসেরকান্দি;;সেক্টর ১১|সেক্টর ১৩|ফুলবাড়ি|সেক্টর ১২|সেক্টর ১০|উত্তরা|সেক্টর ১৪|রানাভোলা|সেক্টর ৯|সেক্টর ৭|নলভোগ|ধরাংগারটেক|খানটেক|সেক্টর ৫|চন্ডালভোগ;প্রেমবাগান|কসাইবাড়ী|ক্যাব কলোনি|মোল্লারটেক|আশকোনা|সেক্টর ১|সেক্টর ২|গাওয়াইর|দক্ষিণ আজমপুর|কাওলা|হাজিপাড়া|তালতলা|সেক্টর ৪|কাজিবাড়ি|আইনুসবাগ;তুরাগ হাউজিং|একতা হাউজিং|ঢাকা উদ্যান|প্রভাতি হাউজিং|শ্যামলী হাউজিং|সুনিবিড় হাউজিং|নবীনগর হাউজিং|মফিজবাগ হাউজিং|ব্লক এ|নবোদয় হাউজিং|ব্লক বি|ব্লক সি|চন্দ্রিমা মডেল টাউন|দ্বীপনগর|সাত মসজিদ হাউজিং;উত্তর খান|মাদারবাড়ী|মাদারবাড়ি|মাস্টারপাড়া|মধ্যপাড়া|ভূঁইয়া পাড়া|গোবিন্দপুর|মৈনারটেক|মোল্লাপাড়া|নোয়াপাড়া|চানবাড়ি|সোনাখোলা|চামুরখান|অনুরবাগ|বড়বাগ;;চান্দনা|সালনা|ভোগড়া;;;;;;পুবাইল|মীরের বাজার;কড্ডা;;অক্সিজেন|আতুরার ডিপোট|পশ্চিম ষোলশহর|বায়েজীদ বোস্তামী|বিসিএসআইআর আবাসিক এলাকা|আমান বাজার|লালিয়ারহাত|বড় দিঘির পাড়|কালুরঘাট;;উত্তর আগ্রাবাদ|লালখান বাজার|আগ্রাবাদ|বাংলাদেশ ব্যাংক কলোনী|দক্ষিণ আগ্রাবাদ|গোসাইলডাঙ্গা;;;উত্তর পাহাড়তলী;;বকশীর হাট;;বউ বাজার|উত্তর মধ্য হালিশহর;চক বাজার|আমিরবাগ আবাসিক এলাকা|জামালখান;;;;;;;;;;;;;তালাইমারি|কাজলা মোড়|বেলতলা মোড়|ধরমপুর|টিকাপাড়া|পদ্মা আবাসিক এলাকা|সাগরপাড়া|বেলদারপাড়া|সুলতানাবাদ|কাদিরগঞ্জ;;;কাশিপুর|পাবলা|দেয়ানা|পালপাড়া|দিঘলিয়া;গোয়ালখালী|সেনহাটী|মুজগুন্নী|হালদারপাড়া|চন্দনীমহল|বাস্তুহারা|বড় বয়রা|শোলপুর|যুগীহাটি;যোগীপোল|বারাকপুর|মীরেরডাঙ্গা|ফুলবাড়ীগেট|সেনপাড়া;আড়ংঘাটা|কার্ত্তিককূল|গাইকুড়|মধ্যডাঙ্গা|মহেশ্বরপাশা|মানিকতলা|বিল পাবলা;মাথাভাঙ্গা|শিপইয়ার্ড|জাবুসা|বাগমারা|খাঁর আবাদ|রূপসা|ইলাইপুর|কিসমত খুলনা|নৈহাটী;দেনারাবাদ|গোবরচাকা|আরামবাগ|বসুপাড়া|শেখপাড়া|আরাফাত|বানরগাতী|চারাবাটি|খানজাহান নগর|চক মথুরাবাদ|জোড়াগেট|গল্লামারী|ময়ূরী|ছোটো বয়রা|রায়পাড়া;খোলাবাড়িয়া|বাগমারা|ডুবি|নিরালা|টুটপাড়া|আলুতলা|মোহাম্মদ নগর|সাচিবুনিয়া|তেঁতুলতলা|চক্রাখালী;;;;;;;;;;;সারাই;;;;;;সুজাবাদ|সাধুপাড়া|গৌরিপুর|চাঁদগাঁও|জিরাবো|পাড়াগাঁও|দত্তপাড়া|বাসাইদ|দোসাইদ|খাগান|রুস্তমপুর|আশুলিয়া মডেল টাউন|বিনোদপুর|দেউল|সাইপাড়া;পাগলা|ভুঁইগড়|পানগাঁও|নারায়ণগঞ্জ|মিশন পারা|মুন্সিবাগ|মোহাম্মদবাগ|দিঘু বাবুর বাজার|কদমতলী|নবীগঞ্জ|মেরাজনগর;ভূমি পল্লী আবাসন|আটি|মাদানীনগর|নয়া আটি|শিমরাইল|মৌচাক|মিজমিজি|সেনপাড়া|কাঁচপুর|সানারপাড়|বক্স নগর|সোনাপুর|সাইনবোর্ড|সারুলিয়া|মাহমুদনগর;আড়াইওরা|আলেখারচর|আলেখারচর বিশ্বরোড|ইসলামপুর|কমলপুর|কাটাবিল|কান্দিরপাড়|কাপ্তান বাজার|কালিকাপুর|কালিয়াজুড়ি|কাশিনাথপুর|কুচাইতলী|কৃষ্ণপুর|কোটবাড়ী;';
 var PLACE_GROUPS = BD_PLACE_DATA ? BD_PLACE_DATA.split(';') : [];
+while(PLACE_GROUPS.length < BASE_THANA_COUNT) PLACE_GROUPS.push('');
+PLACE_GROUPS = PLACE_GROUPS.concat(BD_CITY_PLACE_DATA ? BD_CITY_PLACE_DATA.split(';') : []);
+while(PLACE_GROUPS.length < THANA_ORDER.length) PLACE_GROUPS.push('');
 function groupedNames(groups, area){
   if(!area) return [];
   var i = THANA_ORDER.indexOf(area.division+'|'+area.district+'|'+area.thana);
@@ -1323,20 +1373,30 @@ function groupedNames(groups, area){
 function unionsFor(area){ return groupedNames(UNION_GROUPS, area); }
 function mapPlacesFor(area){ return groupedNames(PLACE_GROUPS, area); }
 function areaHierarchy(){
-  // Sheet cache wins when present; embedded list is the fallback.
-  if(state.areaCache && state.areaCache.length){
-    var out = {};
-    state.areaCache.forEach(function(r){
-      if(!r.division || !r.district || !r.thana) return;
-      out[r.division] = out[r.division] || {};
-      out[r.division][r.district] = out[r.division][r.district] || [];
-      if(out[r.division][r.district].indexOf(r.thana) < 0) out[r.division][r.district].push(r.thana);
-    });
-    if(Object.keys(out).length) return out;
+  // Embedded list + city thanas always present; saved এলাকা rows merge in
+  // (Md/worker-added thanas or places never remove the embedded ones).
+  var out = {};
+  function add(div, dist, thana){
+    if(!div || !dist || !thana) return;
+    out[div] = out[div] || {};
+    out[div][dist] = out[div][dist] || [];
+    if(out[div][dist].indexOf(thana) < 0) out[div][dist].push(thana);
   }
-  return EMBEDDED_AREAS;
+  Object.keys(EMBEDDED_AREAS).forEach(function(div){
+    Object.keys(EMBEDDED_AREAS[div]).forEach(function(dist){
+      EMBEDDED_AREAS[div][dist].forEach(function(t){ add(div, dist, t); });
+    });
+  });
+  [CITY_THANAS, EXTRA_THANAS].forEach(function(groups){
+    Object.keys(groups).forEach(function(key){
+      var p = key.split('|');
+      groups[key].forEach(function(t){ add(p[0], p[1], t); });
+    });
+  });
+  (state.areaCache || []).forEach(function(r){ add(r.division, r.district, r.thana); });
+  return out;
 }
-function sheetPlacesFor(area){
+function savedPlacesFor(area){
   var out = [];
   (state.areaCache || []).forEach(function(r){
     if(r.division===area.division && r.district===area.district && r.thana===area.thana
@@ -1387,7 +1447,7 @@ function fetchAreas(){
       var data = null;
       try{ data = JSON.parse(text); }catch(e){}
       if(!data || !data.ok || !Array.isArray(data.areas) || !data.areas.length) return false;
-      if(data.version) state.sheetVersion = data.version;
+      if(data.version) state.codeVersion = data.version;
       // Keep locally-added places that have not reached the Sheet yet.
       var merged = data.areas.slice();
       state.pendingPlaces.forEach(function(r){
@@ -1408,6 +1468,22 @@ function fillSelect(el, items, selected, placeholder){
     return '<option value="' + esc(x) + '"' + (x===selected ? ' selected' : '') + '>' + esc(x) + '</option>';
   }).join('');
 }
+function fillThanaSelect(el, div, dist, thanas, selected){
+  var city = cityThanasFor(div, dist).filter(function(t){ return thanas.indexOf(t) >= 0; });
+  function opt(t){
+    return '<option value="' + esc(t) + '"' + (t===selected ? ' selected' : '') + '>' + esc(t) + '</option>';
+  }
+  var html = '<option value="">' + esc(dist ? 'থানা বাছুন' : 'আগে জেলা বাছুন') + '</option>';
+  if(city.length){
+    var outside = thanas.filter(function(t){ return city.indexOf(t) < 0; });
+    html += '<optgroup label="মহানগর">' + city.map(opt).join('') + '</optgroup>';
+    if(outside.length) html += '<optgroup label="বাইরের অংশ">' + outside.map(opt).join('') + '</optgroup>';
+  } else {
+    html += thanas.map(opt).join('');
+  }
+  el.innerHTML = html;
+  el.value = selected || '';
+}
 function renderAreaForm(){
   var hier = areaHierarchy();
   var cur = state.area || {};
@@ -1421,7 +1497,7 @@ function renderAreaForm(){
   var thanas = (div && dist) ? hier[div][dist] : [];
   var thana = $('#areaThana').value || (div===cur.division && dist===cur.district ? cur.thana : '');
   if(thanas.indexOf(thana) < 0) thana = '';
-  fillSelect($('#areaThana'), thanas, thana, dist ? 'থানা বাছুন' : 'আগে জেলা বাছুন');
+  fillThanaSelect($('#areaThana'), div, dist, thanas, thana);
   $('#areaSavedLine').textContent = state.area
     ? 'সেভ করা এলাকা: ' + state.area.thana + ', ' + state.area.district + ', ' + state.area.division
     : 'এখনো এলাকা বাছা হয়নি।';
@@ -1479,18 +1555,18 @@ function placeMatches(query){
   if(state.area){
     // শুধু নিজের থানা: এলাকা ট্যাবের জায়গা, ইউনিয়ন, ম্যাপের এলাকার নাম,
     // থানার নাম। অন্য থানা/জেলা শহর সাজেশনে আসবে না (অনেক দূর)।
-    sheetPlacesFor(state.area).forEach(function(p){
+    savedPlacesFor(state.area).forEach(function(p){
       if(areaList.indexOf(p) < 0){ areaList.push(p); if(!tags[p]) tags[p] = 'আপনার এলাকা'; }
     });
+    if(areaList.indexOf(state.area.thana) < 0){
+      areaList.push(state.area.thana); if(!tags[state.area.thana]) tags[state.area.thana] = 'আপনার থানা';
+    }
     unionsFor(state.area).forEach(function(p){
       if(areaList.indexOf(p) < 0){ areaList.push(p); if(!tags[p]) tags[p] = 'ইউনিয়ন'; }
     });
     mapPlacesFor(state.area).forEach(function(p){
       if(areaList.indexOf(p) < 0){ areaList.push(p); if(!tags[p]) tags[p] = 'এলাকার নাম'; }
     });
-    if(areaList.indexOf(state.area.thana) < 0){
-      areaList.push(state.area.thana); if(!tags[state.area.thana]) tags[state.area.thana] = 'আপনার থানা';
-    }
   }
   var seen = {}, pool = [];
   recent.concat(areaList, state.area ? [] : PLACES).forEach(function(p){
@@ -1579,7 +1655,17 @@ attachSuggest($('#purposeInput'), $('#purposeSuggest'), voucherFieldMatches('pur
 attachSuggest($('#nameInput'), $('#nameSuggest'), nameMatches);
 attachSuggest($('#reportName'), $('#reportNameSuggest'), nameMatches);
 
-// ---------- name screen ----------
+// ---------- name + phone screen ----------
+// নাম + ফোন নম্বরই কর্মীর পরিচয়। নতুন ফোনে একই নাম+ফোন দিলে
+// আগের ভাউচার ও হিসাব ফিরে আসে (restoreIdentity)।
+function normPhone(p){
+  var d = toEnDigits(p).replace(/\D/g,'');
+  if(d.indexOf('880')===0 && d.length===13) d = d.slice(2);
+  return d;
+}
+function validPhone(p){
+  return /^01[3-9]\d{8}$/.test(normPhone(p));
+}
 function renderKnownNames(){
   var wrap = $('#knownNamesWrap');
   if(!state.knownNames.length){ wrap.style.display='none'; return; }
@@ -1591,21 +1677,101 @@ function renderKnownNames(){
     ch.addEventListener('click', function(){ $('#nameInput').value = ch.dataset.name; });
   });
 }
+function openNameScreen(){
+  $('#nameInput').value = state.name || '';
+  $('#phoneInput').value = state.phone || '';
+  if(state.name && !state.phone){
+    $('#nameTitle').textContent = 'আপনার ফোন নম্বর দিন';
+    $('#nameIntro').innerHTML = 'এখন থেকে নামের সঙ্গে ফোন নম্বরও লাগবে।<br>নতুন ফোনে একই নাম ও ফোন নম্বর দিলে আগের হিসাব ফিরে আসবে।';
+  } else {
+    $('#nameTitle').textContent = 'আপনার নাম ও ফোন নম্বর লিখুন';
+    $('#nameIntro').innerHTML = 'নাম আর ফোন নম্বর দিয়েই আপনার হিসাব থাকবে।<br>নতুন ফোনে একই নাম ও ফোন নম্বর দিলে আগের হিসাব ফিরে আসবে।';
+  }
+  showMsg('#nameMsg','');
+  renderKnownNames();
+  go('name');
+}
+// সার্ভার থেকে আসা ভাউচার/হিসাব স্থানীয় ডাটার সঙ্গে মেলানো হয়।
+// ফোনে বাকি (pending) থাকা হিসাব কখনো হারায় না।
+function mergeRestored(data){
+  var localV = {}, localE = {};
+  state.vouchers.forEach(function(v){ localV[v.id] = v; });
+  state.entries.forEach(function(e){ localE[e.id] = e; });
+  (data.vouchers || []).forEach(function(sv){
+    var lv = localV[sv.id];
+    if(lv && lv.syncState !== 'synced') return;
+    var v = { id: sv.id, name: sv.name, division: sv.division||'', designation: sv.designation||'',
+              region: sv.region||'—', purpose: sv.purpose||'', startDate: sv.startDate||todayStr(),
+              finished: !!sv.finished, finishedAt: sv.finishedAt||'', nextSeq: 1,
+              createdAt: sv.createdAt || sv.updatedAt || new Date().toISOString(),
+              updatedAt: sv.updatedAt || '', syncState: 'synced' };
+    if(lv) state.vouchers[state.vouchers.indexOf(lv)] = v; else state.vouchers.push(v);
+    localV[sv.id] = v;
+  });
+  (data.entries || []).forEach(function(se){
+    var le = localE[se.id];
+    if(le && le.syncState !== 'synced') return;
+    var e = { id: se.id, voucherId: se.voucherId||'', region: se.region||'', name: se.name || state.name,
+              type: se.type, date: se.date, time: se.time||'', seq: se.seq||0,
+              from: se.from||'', to: se.to||'', vehicle: se.vehicle||'',
+              foodType: se.foodType||'', amount: +se.amount||0, note: se.note||'',
+              createdAt: se.createdAt || se.updatedAt || '', updatedAt: se.updatedAt||'',
+              syncState: 'synced', deleted: false, everSynced: true };
+    if(le) state.entries[state.entries.indexOf(le)] = e; else state.entries.push(e);
+    localE[se.id] = e;
+  });
+  // ভাউচারের nextSeq ঠিক করা + চলমান ভাউচার বাছা
+  state.vouchers.forEach(function(v){
+    var maxSeq = 0;
+    state.entries.forEach(function(e){
+      if(e.voucherId===v.id && !e.deleted && e.seq > maxSeq) maxSeq = e.seq;
+    });
+    if(!v.nextSeq || v.nextSeq <= maxSeq) v.nextSeq = maxSeq + 1;
+  });
+  var cur = voucherById(state.currentVoucherId);
+  if(!cur || cur.name !== state.name || cur.finished){
+    var open = state.vouchers.filter(function(v){ return v.name===state.name && !v.finished; })
+      .sort(function(a,b){ return String(a.createdAt) < String(b.createdAt) ? -1 : 1; });
+    state.currentVoucherId = open.length ? open[open.length-1].id : '';
+  }
+  homeFormFor = '';
+  persist();
+}
+function restoreIdentity(){
+  if(!isConfigured() || !state.name || !state.phone) return Promise.resolve(false);
+  return postToServer({action:'restore', name: state.name, phone: state.phone}).then(function(data){
+    mergeRestored(data);
+    state.pendingRegister = false;
+    state.lastSyncError = '';
+    persist(); renderAll();
+    return true;
+  }).catch(function(err){
+    if(err && err.code === 'identity_mismatch'){
+      toast('নাম বা ফোন নম্বর মিলছে না। আগের নাম ও ফোন নম্বর ঠিক করে দিন।');
+    }
+    return false;
+  });
+}
 $('#startBtn').addEventListener('click', function(){
   var name = $('#nameInput').value.trim().replace(/\s+/g,' ');
+  var phone = normPhone($('#phoneInput').value);
   if(!name){ showMsg('#nameMsg','আপনার নাম লিখুন।'); return; }
   if(name.length > 60){ showMsg('#nameMsg','নামটা অনেক বড় হয়ে গেছে। ছোট করে লিখুন।'); return; }
+  if(!phone){ showMsg('#nameMsg','আপনার ফোন নম্বর লিখুন।'); $('#phoneInput').focus(); return; }
+  if(!validPhone(phone)){ showMsg('#nameMsg','ফোন নম্বরটা ঠিক করে লিখুন। যেমন: 01712345678'); $('#phoneInput').focus(); return; }
   showMsg('#nameMsg','');
   if(state.knownNames.indexOf(name) < 0) state.knownNames.push(name);
   state.name = name;
+  state.phone = phone;
   state.pendingRegister = true;
   var open = state.vouchers.filter(function(v){ return v.name===name && !v.finished; });
   state.currentVoucherId = open.length ? open[open.length-1].id : '';
+  homeFormFor = '';
   persist();
   renderAll();
   go('home');
   toast('স্বাগতম, ' + name);
-  syncNow(false);
+  restoreIdentity().then(function(){ syncNow(false); });
 });
 
 // ---------- travel / food forms ----------
@@ -1872,19 +2038,20 @@ $('#saveInsertBtn').addEventListener('click', function(){
   syncNow(false);
 });
 
-// ---------- Google Sheet sync ----------
+// ---------- sync (invisible: dot only) ----------
 var syncing = false;
 function friendlyError(code, fallback){
   var map = {
-    bad_request: 'পাঠানো তথ্যে ভুল আছে',
-    server_error: 'Sheet-এর ভেতরে সমস্যা হয়েছে — একটু পরে আবার চেষ্টা হবে'
+    bad_request: 'তথ্যে ভুল আছে',
+    identity_mismatch: 'নাম বা ফোন নম্বর মিলছে না',
+    server_error: 'একটু সমস্যা হয়েছে — পরে আবার চেষ্টা হবে'
   };
-  return map[code] || fallback || 'পাঠানো যায়নি — আবার চেষ্টা হবে';
+  return map[code] || fallback || 'যোগাযোগ হয়নি — পরে আবার চেষ্টা হবে';
 }
-function postToSheet(payload){
+function postToServer(payload){
   var c = config();
   payload.clientVersion = APP_VERSION;
-  if(!navigator.onLine) return Promise.reject({reason:'ইন্টারনেট নেই — হিসাব ফোনে সেভ আছে, নেট এলে যাবে'});
+  if(!navigator.onLine) return Promise.reject({reason:'ইন্টারনেট নেই'});
   return fetch(c.endpointUrl, {
     method:'POST',
     headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -1895,18 +2062,18 @@ function postToSheet(payload){
       var data = null;
       try{ data = JSON.parse(text); }catch(e){}
       if(!data){
-        throw {reason:'Sheet থেকে ঠিক উত্তর আসেনি — Sheet-এর কোড নতুন করে Deploy করা হয়েছে কি না দেখুন'};
+        throw {reason:'ঠিক উত্তর আসেনি'};
       }
-      if(data.version) state.sheetVersion = data.version;
+      if(data.version) state.codeVersion = data.version;
       if(Array.isArray(data.names)){
         data.names.forEach(function(n){ if(n && state.knownNames.indexOf(n)<0) state.knownNames.push(n); });
       }
-      if(!data.ok) throw {reason: friendlyError(data.error, data.message)};
+      if(!data.ok) throw {reason: friendlyError(data.error, data.message), code: data.error};
       return data;
     });
   }).catch(function(err){
     if(err && err.reason) throw err;
-    throw {reason:'সার্ভারে পৌঁছানো যায়নি — ইন্টারনেট দেখুন। হিসাব ফোনে সেভ আছে'};
+    throw {reason:'যোগাযোগ হয়নি — ইন্টারনেট দেখুন'};
   });
 }
 function syncNow(manual){
@@ -1917,12 +2084,12 @@ function syncNow(manual){
   if(!pending.length && !pendingVouchers.length && !state.pendingRegister && !state.pendingPlaces.length){
     if(manual){
       syncing = true; renderSyncBar();
-      return postToSheet({action:'ping'}).then(function(){
+      return postToServer({action:'ping'}).then(function(){
         state.lastSyncError = '';
         state.lastSyncAt = fmtTime(nowTimeStr());
         persist(); renderAll();
-        toast('Sheet কোড সংস্করণ: ' + state.sheetVersion
-          + (state.sheetVersion===SHEET_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)'));
+        toast('কোড সংস্করণ: ' + state.codeVersion
+          + (state.codeVersion===CODE_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)'));
         return true;
       }).catch(function(err){
         state.lastSyncError = err.reason || 'যোগাযোগ হয়নি';
@@ -1939,8 +2106,9 @@ function syncNow(manual){
     action:'sync',
     newPlaces: state.pendingPlaces.slice(),
     registerName: state.pendingRegister ? state.name : '',
+    registerPhone: state.pendingRegister ? (state.phone || '') : '',
     vouchers: pendingVouchers.map(function(v){
-      return { id:v.id, name:v.name, division:v.division||'', designation:v.designation||'',
+      return { id:v.id, name:v.name, phone: state.phone || '', division:v.division||'', designation:v.designation||'',
                region:v.region, purpose:v.purpose||'', startDate:v.startDate,
                finished:!!v.finished, updatedAt:v.updatedAt };
     }),
@@ -1948,20 +2116,20 @@ function syncNow(manual){
       var vv = voucherById(e.voucherId) || {};
       return { id:e.id, voucherId:e.voucherId, region:e.region||'',
         division:vv.division||'', designation:vv.designation||'', purpose:vv.purpose||'',
-        name:e.name,
+        name:e.name, phone: state.phone || '',
         op: e.deleted ? 'delete' : 'upsert',
         date:e.date, hijri:hijriDate(e.date), seq:e.seq||'', time:e.time, type:e.type,
         from:e.from||'', to:e.to||'', vehicle:e.vehicle||'', foodType:e.foodType||'',
         amount:e.amount, note:e.note||'', updatedAt:e.updatedAt };
     })
   };
-  return postToSheet(payload).then(function(data){
+  return postToServer(payload).then(function(data){
     var acked = {};
     (data.acked || []).forEach(function(id){ acked[id]=1; });
     var ackedVouchers = {};
     (data.ackedVouchers || []).forEach(function(id){ ackedVouchers[id]=1; });
     var failed = {};
-    (data.failed || []).forEach(function(f){ failed[f.id] = f.message || 'এই হিসাবটা Sheet নেয়নি'; });
+    (data.failed || []).forEach(function(f){ failed[f.id] = f.message || 'এই হিসাবটা ঠিক হয়নি'; });
     state.entries = state.entries.filter(function(e){
       if(acked[e.id] && e.deleted) return false;
       return true;
@@ -1982,16 +2150,14 @@ function syncNow(manual){
       });
     }
     var failCount = Object.keys(failed).length;
-    state.lastSyncError = failCount ? (bn(failCount)+'টি হিসাব Sheet নেয়নি — হিসাবটা খুলে ঠিক করুন') : '';
+    state.lastSyncError = failCount ? (bn(failCount)+'টি হিসাবে সমস্যা আছে') : '';
     state.lastSyncAt = fmtTime(nowTimeStr());
     persist(); renderAll();
-    if(manual && !failCount) toast('সব হিসাব Google Sheet-এ পাঠানো হয়েছে');
     fetchAreas();
     return !failCount;
   }).catch(function(err){
-    state.lastSyncError = err.reason || 'পাঠানো যায়নি';
+    state.lastSyncError = err.reason || 'যোগাযোগ হয়নি';
     persist(); renderAll();
-    if(manual) toast(state.lastSyncError);
     return false;
   }).then(function(r){ syncing=false; renderSyncBar(); return r; });
 }
@@ -2004,10 +2170,10 @@ function workerLink(){
 }
 function versionInfoText(){
   return 'অ্যাপ সংস্করণ: ' + APP_VERSION
-    + (state.sheetVersion
-        ? ' • Sheet কোড সংস্করণ: ' + state.sheetVersion
-          + (state.sheetVersion===SHEET_EXPECTED_VERSION ? ' ✓' : ' — মিলছে না, Sheet-এর কোড আপডেট করুন')
-        : ' • Sheet-এর সংস্করণ এখনো জানা যায়নি');
+    + (state.codeVersion
+        ? ' • কোড সংস্করণ: ' + state.codeVersion
+          + (state.codeVersion===CODE_EXPECTED_VERSION ? ' ✓' : ' — মিলছে না')
+        : '');
 }
 function openSetup(){
   $('#workerLink').value = workerLink();
@@ -2021,7 +2187,7 @@ $('#copyWorkerLinkBtn').addEventListener('click', function(){
   $('#workerLink').value = link;
   var input = $('#workerLink');
   input.focus(); input.select();
-  function done(){ showMsg('#setupMsg','লিংক কপি হয়েছে ✓ এই লিংক শুধু কর্মীদের দিন, বাইরে ছড়াবেন না। কর্মীরা শুধু নিজের নাম লিখবে।', true); }
+  function done(){ showMsg('#setupMsg','লিংক কপি হয়েছে ✓ এই লিংক শুধু কর্মীদের দিন, বাইরে ছড়াবেন না। কর্মীরা নিজের নাম ও ফোন নম্বর লিখবে।', true); }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(link).then(done).catch(function(){
       try{ document.execCommand('copy'); }catch(e){}
@@ -2034,16 +2200,16 @@ $('#copyWorkerLinkBtn').addEventListener('click', function(){
 });
 $('#pingBtn').addEventListener('click', function(){
   if(!isConfigured()){
-    showMsg('#setupMsg','Google Sheet এখনো যুক্ত হয়নি। হিসাব ফোনেই সেভ থাকবে।');
+    showMsg('#setupMsg','যোগাযোগের ব্যবস্থা এখনো হয়নি।');
     return;
   }
   showMsg('#setupMsg','পরীক্ষা করা হচ্ছে…', true);
-  postToSheet({action:'ping'}).then(function(data){
+  postToServer({action:'ping'}).then(function(data){
     state.lastSyncError = '';
     persist(); renderAll();
     $('#versionInfo').textContent = versionInfoText();
-    showMsg('#setupMsg','হয়ে গেছে ✓ Google Sheet-এর সঙ্গে যোগাযোগ ঠিক আছে। Sheet কোড সংস্করণ: '
-      + (data.version||'') + (data.version===SHEET_EXPECTED_VERSION ? ' ✓' : ' — অ্যাপের সংস্করণের সঙ্গে মিলছে না'), true);
+    showMsg('#setupMsg','হয়ে গেছে ✓ যোগাযোগ ঠিক আছে। কোড সংস্করণ: '
+      + (data.version||'') + (data.version===CODE_EXPECTED_VERSION ? ' ✓' : ' — মিলছে না'), true);
     syncNow(false);
   }).catch(function(err){
     showMsg('#setupMsg','যোগাযোগ হয়নি: ' + (err.reason||'অজানা সমস্যা'));
@@ -2091,12 +2257,12 @@ function showReport(){
   showMsg('#reportMsg','');
   var local = localReportEntries(name, from, to);
   if(!isConfigured()){
-    reportData = {name:name, from:from, to:to, entries:local, source:'এই ফোনের হিসাব থেকে (Sheet যুক্ত হয়নি)'};
+    reportData = {name:name, from:from, to:to, entries:local, source:'এই ফোনের হিসাব'};
     renderReport();
     return Promise.resolve(true);
   }
-  showMsg('#reportMsg','Google Sheet থেকে রিপোর্ট আনা হচ্ছে…', true);
-  return postToSheet({action:'fetchEntries', name:name, fromDate:from, toDate:to}).then(function(data){
+  showMsg('#reportMsg','রিপোর্ট তৈরি হচ্ছে…', true);
+  return postToServer({action:'fetchEntries', name:name, fromDate:from, toDate:to}).then(function(data){
     var server = (data.entries||[]).map(function(e){
       return { id:e.id, voucherId:e.voucherId||'', region:e.region||'', name:name,
                type:e.type, date:e.date, time:e.time||'', seq:e.seq||0,
@@ -2108,13 +2274,13 @@ function showReport(){
     server.forEach(function(e){ serverIds[e.id]=1; });
     var pendingLocal = local.filter(function(e){ return !serverIds[e.id]; });
     reportData = {name:name, from:from, to:to, entries:server.concat(pendingLocal),
-                  source:'Google Sheet থেকে' + (pendingLocal.length ? ' (+ ফোনে পাঠানো বাকি '+bn(pendingLocal.length)+'টি)' : '')};
+                  source:'সব হিসাব'};
     showMsg('#reportMsg','');
     renderReport();
     return true;
   }).catch(function(err){
-    reportData = {name:name, from:from, to:to, entries:local, source:'এই ফোনের হিসাব থেকে'};
-    showMsg('#reportMsg','Sheet থেকে আনা যায়নি ('+(err.reason||'যোগাযোগ হয়নি')+')। এই ফোনের হিসাব দেখানো হচ্ছে।');
+    reportData = {name:name, from:from, to:to, entries:local, source:'এই ফোনের হিসাব'};
+    showMsg('#reportMsg','যোগাযোগ হয়নি। এই ফোনের হিসাব দেখানো হচ্ছে।');
     renderReport();
     return false;
   });
@@ -2382,16 +2548,17 @@ selectedVehicle = vehicleList().indexOf(state.lastVehicle)>=0 ? state.lastVehicl
 $('#vehicleSelect').innerHTML = vehicleOptionsHtml(selectedVehicle);
 renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
 renderAll();
-if(state.name){
+if(state.name && state.phone){
   go('home');
 } else {
-  $('#nameInput').value = '';
-  go('name');
+  openNameScreen();
 }
 if(isConfigured()){
   fetchAreas();
-  if(pendingCount()) syncNow(false);
-  else postToSheet({action:'ping'}).then(function(){ persist(); renderAll(); }).catch(function(){});
+  if(state.name && state.phone){
+    restoreIdentity().then(function(){ if(pendingCount()) syncNow(false); });
+  } else if(pendingCount()) syncNow(false);
+  else postToServer({action:'ping'}).then(function(){ persist(); renderAll(); }).catch(function(){});
 }
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   navigator.serviceWorker.register('sw.js').catch(function(){});
