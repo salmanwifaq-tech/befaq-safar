@@ -339,7 +339,7 @@ nav button.on{color:var(--green);font-weight:800}
           <input id="otherVehicle" autocomplete="off" placeholder="যেমন: নৌকা, পাঠাও">
         </div>
         <label for="fareInput">ভাড়া (টাকা)</label>
-        <input id="fareInput" inputmode="numeric" autocomplete="off" placeholder="নিজে ভাড়া লিখুন">
+        <input id="fareInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="নিজে ভাড়া লিখুন">
         <button type="button" class="bigbtn green save" id="saveTravelBtn">সেভ করুন</button>
         <button type="button" class="bigbtn outline" id="cancelTravelBtn" style="margin-top:10px">ফিরে যান</button>
         <button type="button" class="bigbtn dangerbtn" id="deleteTravelBtn" style="margin-top:10px;display:none">এই হিসাব মুছে ফেলুন</button>
@@ -354,7 +354,7 @@ nav button.on{color:var(--green);font-weight:800}
         <label>কোন খাবার</label>
         <div class="chips" id="foodChips"></div>
         <label for="foodAmount">খরচ (টাকা)</label>
-        <input id="foodAmount" inputmode="numeric" autocomplete="off" placeholder="খাবারের খরচ লিখুন">
+        <input id="foodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খাবারের খরচ লিখুন">
         <button type="button" class="bigbtn orange save" id="saveFoodBtn">সেভ করুন</button>
         <button type="button" class="bigbtn outline" id="cancelFoodBtn" style="margin-top:10px">ফিরে যান</button>
         <button type="button" class="bigbtn dangerbtn" id="deleteFoodBtn" style="margin-top:10px;display:none">এই হিসাব মুছে ফেলুন</button>
@@ -386,7 +386,7 @@ nav button.on{color:var(--green);font-weight:800}
             <div><label for="insVehicle">যানবাহন</label>
             <select id="insVehicle"></select></div>
             <div><label for="insFare">ভাড়া (টাকা)</label>
-            <input id="insFare" inputmode="numeric" autocomplete="off" placeholder="ভাড়া লিখুন"></div>
+            <input id="insFare" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="ভাড়া লিখুন"></div>
           </div>
           <div id="insOtherVehicleWrap" style="display:none">
             <label for="insOtherVehicle">কোন যানবাহন</label>
@@ -398,7 +398,7 @@ nav button.on{color:var(--green);font-weight:800}
             <div><label for="insFoodType" style="margin-top:0">কোন খাবার</label>
             <select id="insFoodType"></select></div>
             <div><label for="insFoodAmount" style="margin-top:0">খরচ (টাকা)</label>
-            <input id="insFoodAmount" inputmode="numeric" autocomplete="off" placeholder="খরচ লিখুন"></div>
+            <input id="insFoodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খরচ লিখুন"></div>
           </div>
         </div>
         <button type="button" class="bigbtn green save" id="saveInsertBtn">এখানে যোগ করুন</button>
@@ -467,7 +467,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-21-cte-12';
+var APP_VERSION = '2026-12-21-cte-13';
 var CODE_EXPECTED_VERSION = '2026-12-21-cte-12';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -630,6 +630,25 @@ function parseAmount(s){
   var n = Math.round(parseFloat(v));
   return isFinite(n) ? n : 0;
 }
+// Md: ভাড়া/টাকার ঘরে শুধু নম্বর — অক্ষর বা চিহ্ন লেখা যাবে না।
+// Bengali digits stay as typed (parseAmount converts them); everything
+// else is stripped on typing/paste. Phone keeps digits + a leading +.
+var AMOUNT_FIELD_IDS = {homeFare:1, homeFoodAmount:1, fareInput:1, foodAmount:1, insFare:1, insFoodAmount:1};
+document.addEventListener('input', function(ev){
+  var el = ev.target;
+  if(!el || !el.id) return;
+  var isAmount = !!AMOUNT_FIELD_IDS[el.id];
+  if(!isAmount && el.id !== 'phoneInput') return;
+  var raw = String(el.value || '');
+  var clean = isAmount
+    ? raw.replace(/[^0-9\u09E6-\u09EF]/g, '')
+    : raw.replace(/[^0-9\u09E6-\u09EF+]/g, '').replace(/(?!^)\+/g, '');
+  if(clean === raw) return;
+  var caret = (typeof el.selectionStart === 'number') ? el.selectionStart : raw.length;
+  var keptBefore = raw.slice(0, caret).replace(isAmount ? /[^0-9\u09E6-\u09EF]/g : /[^0-9\u09E6-\u09EF+]/g, '').length;
+  el.value = clean;
+  try{ el.setSelectionRange(keptBefore, keptBefore); }catch(e){}
+}, true);
 function pad(n){ return (n<10?'0':'')+n; }
 function todayStr(d){ d = d || new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 function nowTimeStr(d){ d = d || new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
@@ -901,7 +920,7 @@ function buildHomeForm(v){
     + '<div class="grid-veh"><div><label for="homeVehicle">যানবাহন</label>'
     + '<select id="homeVehicle">' + vehicleOptionsHtml(veh) + '</select></div>'
     + '<div><label for="homeFare">ভাড়া (টাকা)</label>'
-    + '<input id="homeFare" inputmode="numeric" autocomplete="off" placeholder="ভাড়া লিখুন"></div></div>'
+    + '<input id="homeFare" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="ভাড়া লিখুন"></div></div>'
     + '<div id="homeOtherVehicleWrap" style="display:' + (veh==='অন্যান্য'?'block':'none') + '">'
     + '<label for="homeOtherVehicle">কোন যানবাহন</label>'
     + '<input id="homeOtherVehicle" autocomplete="off" placeholder="যেমন: নৌকা, পাঠাও"></div>'
@@ -910,7 +929,7 @@ function buildHomeForm(v){
     + '<div class="grid-veh"><div><label for="homeFoodType" style="margin-top:0">কোন খাবার</label>'
     + '<select id="homeFoodType">' + foodOptionsHtml('দুপুরের খাবার') + '</select></div>'
     + '<div><label for="homeFoodAmount" style="margin-top:0">খরচ (টাকা)</label>'
-    + '<input id="homeFoodAmount" inputmode="numeric" autocomplete="off" placeholder="খরচ লিখুন" value="' + bn(foodAmountFor('দুপুরের খাবার')) + '"></div></div>'
+    + '<input id="homeFoodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খরচ লিখুন" value="' + bn(foodAmountFor('দুপুরের খাবার')) + '"></div></div>'
     + '</div>'
     + '<button type="button" class="bigbtn green save" id="homeAddBtn">যোগ করুন</button>'
     + '<div class="msg" id="homeMsg"></div>'
