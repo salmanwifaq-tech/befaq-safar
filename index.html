@@ -458,11 +458,14 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-21-cte-7';
+var APP_VERSION = '2026-12-21-cte-8';
 var SHEET_EXPECTED_VERSION = '2026-12-21-cte-5';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
-var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','রাতের খাবার','অন্যান্য খাবার'];
+var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য খাবার'];
+// Md's fixed food amounts — selecting a food fills the amount automatically,
+// the worker just taps যোগ করুন (amount stays editable if actual cost differs).
+var FOOD_AMOUNTS = {'সকালের নাস্তা':50,'দুপুরের খাবার':120,'সন্ধ্যার নাস্তা':30,'রাতের খাবার':120};
 var PLACES = [
  'অফিস','সায়দাবাদ','সায়েদাবাদ','খুলনা শিববাড়ী','সাত রাস্তা','দারুল উলুম','মিস্ত্রিপাড়া','বাগমারা','নিরালা আবাসিক','নিরালা মসজিদ','শের এ বাংলা','প্রান্তিকা','গল্লামারি','মোহাম্মদ নগর','গোয়ালখালী','নতুন রাস্তা','সুপার মার্কেট','আসমা আবকিয়া','মিয়া পাড়া','পিটিআই মোড়','ফুলবাড়ী গেট','ফুলতলা','গ্রামিয়া রোড','আত্রাইয়া','হোস্তার পাড়া','রোস্তমপুর','কমলাপুর','কয়রা','আশাশুনি','কালিগঞ্জ','বংশীপুর','মাঝ পারুলিয়া','বাশখালীর মোড়','পুরাতন সাতক্ষীরা','হাসপাতাল মোড়','পাটকেলঘাটা','মাদরাসা','ত্রিশ পয়েন্ট','চৌরাস্তা','বাইনতলা','নিজগ্রাম','বিনপোতা','বেতাগা','হাকিমপুর','কাঠাখালী','আল ইসলাহ','বাগেরহাট স্ট্যান্ড','মোল্লারহাট','আমতলী','নোয়াপাড়া মোড়','টাওয়ার মোড়','উদয়পুর','ঝিলাইপাড়',
  'ঢাকা অফিস','গাবতলী','মহাখালী','কমলাপুর রেলস্টেশন','সদরঘাট','গুলিস্তান','মিরপুর','উত্তরা','এয়ারপোর্ট','ফার্মগেট','মতিঝিল','যাত্রাবাড়ী','কেরানীগঞ্জ','সাভার','আশুলিয়া','টঙ্গী','গাজীপুর','কাঁচপুর','নারায়ণগঞ্জ','ডেমরা','মাওয়া','আরিচা','পাটুরিয়া',
@@ -873,6 +876,11 @@ function foodOptionsHtml(selected){
     return '<option value="' + esc(v) + '"' + (v===selected ? ' selected' : '') + '>' + esc(v) + '</option>';
   }).join('');
 }
+function foodAmountFor(type){ return FOOD_AMOUNTS[type] || 0; }
+function fillFoodAmount(input, type){
+  var a = foodAmountFor(type);
+  input.value = a ? bn(a) : '';
+}
 function buildHomeForm(v){
   var veh = vehicleList().indexOf(state.lastVehicle)>=0 ? state.lastVehicle : vehicleList()[0];
   $('#homeFormWrap').innerHTML =
@@ -900,7 +908,7 @@ function buildHomeForm(v){
     + '<div class="grid-veh"><div><label for="homeFoodType" style="margin-top:0">কোন খাবার</label>'
     + '<select id="homeFoodType">' + foodOptionsHtml('দুপুরের খাবার') + '</select></div>'
     + '<div><label for="homeFoodAmount" style="margin-top:0">খরচ (টাকা)</label>'
-    + '<input id="homeFoodAmount" inputmode="numeric" autocomplete="off" placeholder="খরচ লিখুন"></div></div>'
+    + '<input id="homeFoodAmount" inputmode="numeric" autocomplete="off" placeholder="খরচ লিখুন" value="' + bn(foodAmountFor('দুপুরের খাবার')) + '"></div></div>'
     + '</div>'
     + '<button type="button" class="bigbtn green save" id="homeAddBtn">যোগ করুন</button>'
     + '<div class="msg" id="homeMsg"></div>'
@@ -916,6 +924,9 @@ function buildHomeForm(v){
   $('#homeModeFood').addEventListener('click', function(){ setHomeMode('food'); });
   $('#homeVehicle').addEventListener('change', function(){
     $('#homeOtherVehicleWrap').style.display = this.value==='অন্যান্য' ? 'block' : 'none';
+  });
+  $('#homeFoodType').addEventListener('change', function(){
+    fillFoodAmount($('#homeFoodAmount'), this.value);
   });
   $('#homeAddBtn').addEventListener('click', saveHomeEntry);
 }
@@ -961,7 +972,7 @@ function saveHomeEntry(){
     fentry.from = ''; fentry.to = ''; fentry.vehicle = '';
     fentry.foodType = $('#homeFoodType').value;
     upsertLocal(fentry);
-    $('#homeFoodAmount').value = '';
+    fillFoodAmount($('#homeFoodAmount'), fentry.foodType);
     toast('খাবার যোগ হয়েছে');
   }
   renderAll();
@@ -1368,6 +1379,7 @@ $('#vehicleSelect').addEventListener('change', function(){
 bindChips($('#foodChips'), function(v){
   selectedFood = v;
   renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
+  fillFoodAmount($('#foodAmount'), selectedFood);
 });
 function requireVoucher(){
   if(currentVoucher()) return true;
@@ -1402,7 +1414,8 @@ function openFood(entry){
   $('#foodFormTitle').textContent = entry ? 'খাবারের হিসাব বদলান' : 'খাবার যোগ করুন';
   selectedFood = entry && FOOD_TYPES.indexOf(entry.foodType)>=0 ? entry.foodType : 'দুপুরের খাবার';
   renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
-  $('#foodAmount').value = entry ? bn(entry.amount) : '';
+  if(entry) $('#foodAmount').value = bn(entry.amount);
+  else fillFoodAmount($('#foodAmount'), selectedFood);
   $('#deleteFoodBtn').style.display = entry ? 'block' : 'none';
   showMsg('#foodMsg','');
   go('food');
@@ -1528,7 +1541,7 @@ function openInsert(afterId){
   $('#insOtherVehicle').value = '';
   $('#insFare').value = '';
   $('#insFoodType').innerHTML = foodOptionsHtml('দুপুরের খাবার');
-  $('#insFoodAmount').value = '';
+  fillFoodAmount($('#insFoodAmount'), 'দুপুরের খাবার');
   $('#insertHint').textContent =
     (prev ? '“' + entryTitle(prev) + '”-এর পরে' : 'সবার আগে')
     + (next ? ', “' + entryTitle(next) + '”-এর আগে বসবে।' : ' বসবে।')
@@ -1540,6 +1553,9 @@ $('#insModeTravel').addEventListener('click', function(){ setInsertMode('travel'
 $('#insModeFood').addEventListener('click', function(){ setInsertMode('food'); });
 $('#insVehicle').addEventListener('change', function(){
   $('#insOtherVehicleWrap').style.display = this.value==='অন্যান্য' ? 'block' : 'none';
+});
+$('#insFoodType').addEventListener('change', function(){
+  fillFoodAmount($('#insFoodAmount'), this.value);
 });
 attachSuggest($('#insFrom'), $('#insFromSuggest'), placeMatches);
 attachSuggest($('#insTo'), $('#insToSuggest'), placeMatches);
