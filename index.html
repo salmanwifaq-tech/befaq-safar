@@ -28,7 +28,7 @@ body{
 }
 .wrap{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:var(--paper)}
 header{background:var(--green);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40}
-header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1}
+header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1;cursor:pointer}
 #menuBtn{border:0;background:transparent;color:#fff;font-size:24px;line-height:1;padding:6px 8px;cursor:pointer;border-radius:10px}
 #syncDot{width:12px;height:12px;border-radius:50%;background:#2ee66b;flex:0 0 12px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 #syncDot.warn{background:#ffd21f}
@@ -55,6 +55,9 @@ header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1}
 /* Md: স্থান বাছাই বড় লাইন নয় — ওপরের বারের সাইডে ছোট বাটন */
 .place-btn{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:0 0 auto}
 .place-btn:active{background:rgba(255,255,255,.18)}
+/* Md: যেকোনো জায়গা থেকে এক ক্লিকে প্রথম পৃষ্ঠা — হোম ছাড়া সব পর্দায় ছোট হোম বাটন */
+.home-btn{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.home-btn:active{background:rgba(255,255,255,.18)}
 /* অফিস থেকে পাওয়া · মোট ব্যয় · বাকি — ছোট তিন ঘর */
 .money-row{display:flex;gap:8px;padding:4px 2px 14px}
 .money-box{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:9px 6px;text-align:center;font:inherit;color:var(--ink)}
@@ -145,9 +148,17 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(23,
 .row .muted{color:var(--muted);font-size:13px}
 .insert-btn{display:block;width:100%;border:1.5px dashed #b9d2c4;background:transparent;color:var(--green);border-radius:14px;padding:9px;margin:0 0 9px;cursor:pointer;font-size:15px;font-weight:700}
 .insert-btn:active{background:var(--green-soft)}
+.insert-row{display:flex;gap:8px;margin:0 0 9px}
+.insert-row .insert-btn{flex:1;margin:0}
+.date-insert-btn{border:1.5px dashed #d8b98a;background:transparent;color:#9a6a1f;border-radius:14px;padding:9px 12px;cursor:pointer;font-size:14px;font-weight:700;white-space:nowrap}
+.date-insert-btn:active{background:#fdf3e0}
 .dayhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px}
 .dayhead b{font-size:16px}
 .dayhead span{font-weight:800;color:var(--green)}
+.dayhead .daydate-btn{border:1px solid var(--border);background:var(--card);color:var(--green-dark);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.daydate-edit{display:flex;gap:8px;align-items:center;margin:0 2px 10px}
+.daydate-edit input{flex:1}
+.daydate-edit button{border:0;background:var(--green);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 nav{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--border);background:#fff;padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:transparent;color:var(--muted);padding:13px 4px;cursor:pointer;font-size:15px}
@@ -208,7 +219,8 @@ nav button.on{color:var(--green);font-weight:800}
 <div class="wrap">
   <header>
     <button type="button" id="menuBtn" aria-label="মেনু">☰</button>
-    <div class="app">BEFAQ SAFAR</div>
+    <div class="app" id="appTitle" role="button" aria-label="প্রথম পৃষ্ঠা">BEFAQ SAFAR</div>
+    <button type="button" class="home-btn" id="homeBtn" style="display:none">⌂ হোম</button>
     <button type="button" class="place-btn" id="homePlaceBtn" style="display:none">স্থান বাছাই</button>
     <span id="syncDot"></span>
   </header>
@@ -219,6 +231,7 @@ nav button.on{color:var(--green);font-weight:800}
       <div class="who" id="drawerWho"></div>
     </div>
     <nav id="drawerNav">
+      <button type="button" data-menu="home">⌂ হোম (প্রথম পৃষ্ঠা)</button>
       <button type="button" data-menu="all">সব হিসাব</button>
       <button type="button" data-menu="voucherPdf">ভাউচার দেখুন</button>
       <button type="button" data-menu="excel">Excel এক্সপোর্ট</button>
@@ -342,6 +355,9 @@ nav button.on{color:var(--green);font-weight:800}
         <label for="advanceInput">অফিস থেকে পাওয়া টাকা <span style="color:var(--muted);font-weight:600">(ঐচ্ছিক)</span></label>
         <input id="advanceInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="যেমন: ৫০০০">
         <div class="hint">অফিস থেকে টাকা পেয়ে থাকলে বসান — হোমে মোট ব্যয় বাদ দিয়ে বাকি টাকা দেখাবে। পরে বদলানোও যাবে।</div>
+        <label for="startDateInput">শুরুর তারিখ</label>
+        <input id="startDateInput" type="date">
+        <div class="hint">তারিখ নিজে থেকে আজকেরটা আসবে। দরকার হলে হাতে বদলে দেওয়া যাবে।</div>
         <button type="button" class="bigbtn green save" id="saveVoucherBtn">ভাউচার শুরু করুন</button>
         <button type="button" class="bigbtn outline" id="cancelVoucherBtn" style="margin-top:10px">ফিরে যান</button>
         <div class="msg" id="voucherMsg"></div>
@@ -370,6 +386,8 @@ nav button.on{color:var(--green);font-weight:800}
           <label for="otherVehicle">কোন যানবাহন</label>
           <input id="otherVehicle" autocomplete="off" placeholder="যেমন: নৌকা, পাঠাও">
         </div>
+        <label for="travelDate">তারিখ</label>
+        <input id="travelDate" type="date">
         <label for="fareInput">ভাড়া (টাকা)</label>
         <input id="fareInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="নিজে ভাড়া লিখুন">
         <button type="button" class="bigbtn green save" id="saveTravelBtn">সেভ করুন</button>
@@ -385,6 +403,8 @@ nav button.on{color:var(--green);font-weight:800}
         <div class="section" style="margin-top:0" id="foodFormTitle">খাবার যোগ করুন</div>
         <label>কোন খাবার</label>
         <div class="chips" id="foodChips"></div>
+        <label for="foodDate">তারিখ</label>
+        <input id="foodDate" type="date">
         <label for="foodAmount">খরচ (টাকা)</label>
         <input id="foodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খাবারের খরচ লিখুন">
         <button type="button" class="bigbtn orange save" id="saveFoodBtn">সেভ করুন</button>
@@ -442,6 +462,19 @@ nav button.on{color:var(--green);font-weight:800}
     <!-- ভাউচার দেখুন -->
     <section class="screen" data-screen="voucherView">
       <div id="voucherViewBox"></div>
+      <div class="card" id="dateRangePanel" style="display:none">
+        <div class="section" style="margin-top:0">তারিখ বসান</div>
+        <p class="hint" style="margin-top:0">কোন জায়গা থেকে কোন জায়গা পর্যন্ত হিসাবগুলো এই তারিখের হবে, বেছে দিন। বাকিগুলো আগের তারিখেই থাকবে।</p>
+        <label for="drDate" style="margin-top:0">তারিখ</label>
+        <input id="drDate" type="date">
+        <label for="drFrom">কোথা থেকে</label>
+        <select id="drFrom"></select>
+        <label for="drTo">কোথা পর্যন্ত</label>
+        <select id="drTo"></select>
+        <button type="button" class="bigbtn green save" id="drApplyBtn">এই তারিখ বসান</button>
+        <button type="button" class="bigbtn outline" id="drCancelBtn" style="margin-top:10px">বাতিল</button>
+        <div class="msg" id="drMsg"></div>
+      </div>
       <div id="voucherViewEntries"></div>
       <button type="button" class="bigbtn outline" id="voucherBackBtn" style="margin-top:14px">হোমে ফিরে যান</button>
     </section>
@@ -499,7 +532,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-21';
+var APP_VERSION = '2026-12-22-cte-22';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1019,28 +1052,130 @@ function bindEntryClicks(rootSel){
 function insertBtnHtml(afterId){
   return '<button type="button" class="insert-btn" data-insert-after="' + esc(afterId || '') + '">＋ এখানে হিসাব যোগ করুন</button>';
 }
-function groupedEntriesHtml(list, clickable, insertable){
+function insertRowHtml(afterId, insertable, dayDateEditable, nextDate){
+  if(!insertable && !dayDateEditable) return '';
+  var html = '<div class="insert-row">';
+  if(insertable) html += insertBtnHtml(afterId);
+  if(dayDateEditable && nextDate){
+    html += '<button type="button" class="date-insert-btn" data-date-after="' + esc(afterId || '') + '">＋ তারিখ বসান</button>';
+  }
+  html += '</div>';
+  return html;
+}
+function groupedEntriesHtml(list, clickable, insertable, dayDateEditable){
   if(!list.length) return '<div class="empty">এখনো কোনো হিসাব যোগ হয়নি।</div>';
   var sorted = sortEntries(list);
-  var byDate = {};
-  sorted.forEach(function(e){ (byDate[e.date] = byDate[e.date] || []).push(e); });
+  var totals = {};
+  sorted.forEach(function(e){ totals[e.date] = (totals[e.date]||0) + (+e.amount||0); });
   var html = '';
-  var first = true;
-  Object.keys(byDate).sort().forEach(function(d){
-    var dayList = byDate[d];
-    html += '<div class="dayhead"><b>' + esc(fmtDate(d)) + '</b><span>' + money(totalsFor(dayList).grand) + '</span></div>';
-    dayList.forEach(function(e){
-      if(insertable && first) html += insertBtnHtml('');
-      first = false;
-      html += entryHtml(e, clickable);
-      if(insertable) html += insertBtnHtml(e.id);
-    });
+  var curDate = null;
+  sorted.forEach(function(e, i){
+    if(e.date !== curDate){
+      curDate = e.date;
+      html += '<div class="dayhead"><b>' + esc(fmtDate(curDate)) + '</b>'
+        + (dayDateEditable ? '<button type="button" class="daydate-btn" data-day-date="' + esc(curDate) + '">তারিখ বদল</button>' : '')
+        + '<span>' + money(totals[curDate]) + '</span></div>'
+;
+    }
+    if(i === 0) html += insertRowHtml('', insertable, dayDateEditable, e.date);
+    html += entryHtml(e, clickable);
+    var next = sorted[i+1] || null;
+    html += insertRowHtml(e.id, insertable, dayDateEditable, next ? next.date : '');
   });
   return html;
 }
 function bindInsertClicks(rootSel){
   $$(rootSel + ' [data-insert-after]').forEach(function(el){
     el.addEventListener('click', function(){ openInsert(el.dataset.insertAfter); });
+  });
+}
+// তারিখ বদলালে ক্রম নতুন তারিখ অনুযায়ী সাজিয়ে আবার নম্বর দেওয়া হয়;
+// যাদের ক্রম বদলায় তারা pending হয়ে একই আইডিতে আবার যায়।
+function renumberVoucher(voucherId){
+  var list = sortEntries(voucherEntries(voucherId));
+  var now = new Date().toISOString();
+  list.forEach(function(e, i){
+    if(e.seq !== i + 1){ e.seq = i + 1; e.syncState = 'pending'; e.updatedAt = now; }
+  });
+  var v = voucherById(voucherId);
+  if(v) v.nextSeq = list.length + 1;
+}
+function validDateStr(ds){ return /^\d{4}-\d{2}-\d{2}$/.test(String(ds||'')) && !!parseDate(ds); }
+// তারিখ রেঞ্জ অনুযায়ী: “＋ তারিখ বসান” বা দিনের “তারিখ বদল” চাপলে প্যানেল
+// খোলে — তারিখ + কোথা থেকে + কোথা পর্যন্ত বেছে দিলে শুধু ওই রেঞ্জের
+// হিসাবগুলো ওই তারিখের হয়, বাকিগুলো আগের তারিখেই থাকে। বারবার করা যায়।
+var dateRangeVoucherId = null;
+function dateRangeOptions(list, withLast){
+  var html = list.map(function(e, i){
+    return '<option value="' + esc(e.id) + '">' + bn(i+1) + '. ' + esc(entryTitle(e)) + '</option>';
+  }).join('');
+  if(withLast) html += '<option value="__last__">শেষ পর্যন্ত</option>';
+  return html;
+}
+function openDateRange(voucherId, startEntryId, endEntryId, dateValue){
+  var list = sortEntries(voucherEntries(voucherId));
+  if(!list.length) return;
+  dateRangeVoucherId = voucherId;
+  $('#drFrom').innerHTML = dateRangeOptions(list, false);
+  $('#drTo').innerHTML = dateRangeOptions(list, true);
+  $('#drFrom').value = startEntryId || list[0].id;
+  $('#drTo').value = endEntryId || '__last__';
+  $('#drDate').value = dateValue || todayStr();
+  showMsg('#drMsg','');
+  var panel = $('#dateRangePanel');
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function closeDateRange(){
+  $('#dateRangePanel').style.display = 'none';
+  dateRangeVoucherId = null;
+}
+$('#drCancelBtn').addEventListener('click', closeDateRange);
+$('#drApplyBtn').addEventListener('click', function(){
+  var voucherId = dateRangeVoucherId;
+  if(!voucherId) return;
+  var newDate = $('#drDate').value;
+  if(!validDateStr(newDate)){ showMsg('#drMsg','ঠিক তারিখ বাছুন।'); return; }
+  var list = sortEntries(voucherEntries(voucherId));
+  var fromIdx = list.findIndex(function(e){ return e.id===$('#drFrom').value; });
+  var toVal = $('#drTo').value;
+  var toIdx = toVal === '__last__' ? list.length - 1
+    : list.findIndex(function(e){ return e.id===toVal; });
+  if(fromIdx < 0 || toIdx < 0){ showMsg('#drMsg','জায়গা বাছুন।'); return; }
+  if(toIdx < fromIdx){ showMsg('#drMsg','“কোথা পর্যন্ত” জায়গাটা “কোথা থেকে”-এর পরে হতে হবে।'); return; }
+  var now = new Date().toISOString();
+  var moved = 0;
+  for(var i = fromIdx; i <= toIdx; i++){
+    if(list[i].date !== newDate){
+      list[i].date = newDate;
+      list[i].syncState = 'pending';
+      list[i].updatedAt = now;
+      moved++;
+    }
+  }
+  closeDateRange();
+  renumberVoucher(voucherId);
+  persist(); renderAll(); openVoucherView(voucherId);
+  toast(moved ? bn(moved) + 'টি হিসাবের তারিখ বসানো হয়েছে' : 'তারিখ একই আছে');
+  syncNow(false);
+});
+function bindDayDateClicks(rootSel, voucherId){
+  $$(rootSel + ' [data-day-date]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var list = sortEntries(voucherEntries(voucherId));
+      var day = list.filter(function(e){ return e.date===btn.dataset.dayDate; });
+      if(!day.length) return;
+      openDateRange(voucherId, day[0].id, day[day.length-1].id, btn.dataset.dayDate);
+    });
+  });
+  $$(rootSel + ' [data-date-after]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var list = sortEntries(voucherEntries(voucherId));
+      var afterId = btn.dataset.dateAfter;
+      var idx = afterId ? list.findIndex(function(e){ return e.id===afterId; }) + 1 : 0;
+      if(idx < 0 || idx >= list.length) return;
+      openDateRange(voucherId, list[idx].id, '__last__', list[idx].date);
+    });
   });
 }
 
@@ -1051,6 +1186,8 @@ function go(screen){
   $$('.screen').forEach(function(el){ el.classList.toggle('on', el.dataset.screen===screen); });
   var pb = $('#homePlaceBtn');
   if(pb) pb.style.display = (screen==='home' && state.name && state.phone) ? '' : 'none';
+  var hb = $('#homeBtn');
+  if(hb) hb.style.display = (screen!=='home' && state.name && state.phone) ? '' : 'none';
   window.scrollTo(0,0);
 }
 // ---------- header / sync bar ----------
@@ -1288,7 +1425,17 @@ function closeDrawer(){
   $('#drawer').classList.remove('show');
   $('#drawerBackdrop').classList.remove('show');
 }
+// যেকোনো পর্দা থেকে এক ক্লিকে প্রথম পৃষ্ঠা। হোমের লেখা খসড়া থাকে (ফর্ম আবার তৈরি হয় না)।
+function goHome(){
+  if(!state.name || !state.phone){ go('name'); return; }
+  closeDrawer();
+  $$('.suggest-list').forEach(function(el){ el.classList.remove('show'); });
+  renderHome();
+  go('home');
+}
 $('#menuBtn').addEventListener('click', openDrawer);
+$('#homeBtn').addEventListener('click', goHome);
+$('#appTitle').addEventListener('click', goHome);
 $('#homePlaceBtn').addEventListener('click', openArea);
 $('#drawerBackdrop').addEventListener('click', closeDrawer);
 $$('#drawerNav button').forEach(function(btn){
@@ -1296,6 +1443,7 @@ $$('#drawerNav button').forEach(function(btn){
     closeDrawer();
     var action = btn.dataset.menu;
     var v = currentVoucher();
+    if(action==='home'){ goHome(); return; }
     if(action!=='name' && action!=='setup' && !state.name){ go('name'); return; }
     if(action==='all'){
       if(v) openVoucherView(v.id); else toast('আগে ভাউচার শুরু করুন');
@@ -1393,6 +1541,7 @@ function openVoucherForm(voucher){
   $('#purposeInput').value = voucher ? (voucher.purpose || '') : '';
   var adv = voucher ? voucherAdvance(voucher) : null;
   $('#advanceInput').value = adv === null ? '' : bn(adv);
+  $('#startDateInput').value = voucher ? (voucher.startDate || todayStr()) : todayStr();
   showMsg('#voucherMsg', voucher && voucher.region==='—'
     ? 'আগের হিসাবগুলো এই ভাউচারে রাখা হয়েছে। বিতরণী অঞ্চল লিখে সেভ করুন।' : '', true);
   go('voucherForm');
@@ -1410,6 +1559,7 @@ function openCopyVoucher(id){
   $('#regionInput').value = src.region && src.region!=='—' ? src.region : '';
   $('#purposeInput').value = src.purpose || '';
   $('#advanceInput').value = ''; // নতুন সফরের পাওয়া টাকা আলাদা করে বসাতে হবে
+  $('#startDateInput').value = todayStr();
   showMsg('#voucherMsg', 'আগের ভাউচারের সব হিসাব (' + bn(voucherEntries(id).length)
     + 'টি) নতুন তারিখে কপি হবে। অঞ্চল বা কারণ বদলাতে চাইলে এখানেই বদলে নিন।', true);
   go('voucherForm');
@@ -1427,8 +1577,8 @@ $('#saveVoucherBtn').addEventListener('click', function(){
   var purpose = $('#purposeInput').value.trim().replace(/\s+/g,' ');
   var advanceRaw = $('#advanceInput').value.trim();
   var advance = advanceRaw ? parseAmount(advanceRaw) : null;
-  var startDate = editingVoucherId && voucherById(editingVoucherId)
-    ? voucherById(editingVoucherId).startDate : todayStr();
+  var startDate = $('#startDateInput').value;
+  if(!validDateStr(startDate)){ showMsg('#voucherMsg','শুরুর তারিখ ঠিক করে বাছুন।'); return; }
   if(!region){ showMsg('#voucherMsg','বিতরণী অঞ্চল লিখুন। যেমন: খুলনা, বাগেরহাট, সাতক্ষীরা'); return; }
   if(!purpose){ showMsg('#voucherMsg','কোন ফরম বিতরণ / যাতায়াতের কারণ লিখুন। যেমন: ২০২৩ সনের সনদ বিতরণ'); return; }
   showMsg('#voucherMsg','');
@@ -1470,7 +1620,7 @@ $('#saveVoucherBtn').addEventListener('click', function(){
         var srcStart = srcList.length
           ? srcList.map(function(e){ return e.date; }).sort()[0]
           : (src.startDate || todayStr());
-        var offset = Math.round((parseDate(todayStr()) - parseDate(srcStart)) / 86400000);
+        var offset = Math.round((parseDate(startDate) - parseDate(srcStart)) / 86400000);
         var nowIso = new Date().toISOString();
         srcList.forEach(function(e, i){
           state.entries.push({
@@ -1501,6 +1651,7 @@ var viewingVoucherId = null;
 function openVoucherView(id){
   var v = voucherById(id); if(!v) return;
   viewingVoucherId = id;
+  closeDateRange();
   var list = voucherEntries(id);
   var t = totalsFor(list);
   var isCurrent = currentVoucher() && currentVoucher().id===id;
@@ -1529,10 +1680,11 @@ function openVoucherView(id){
   html += '<button type="button" class="bigbtn green" id="vvCopyBtn" style="margin-top:10px">পুরো ভাউচার কপি করুন</button>';
   $('#voucherViewBox').innerHTML = html;
   $('#voucherViewEntries').innerHTML = '<div class="section">দিন অনুযায়ী হিসাব</div>'
-    + (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন।</p>' : '')
-    + groupedEntriesHtml(list, true, !!isCurrent);
+    + (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন। মাঝখানে “＋ তারিখ বসান” চেপে কোথা থেকে কোথা পর্যন্ত বেছে দিলে শুধু ওই হিসাবগুলো ওই তারিখের হবে।</p>' : '')
+    + groupedEntriesHtml(list, true, !!isCurrent, true);
   bindAdvanceEdit('#voucherViewBox');
   bindEntryClicks('#voucherViewEntries');
+  bindDayDateClicks('#voucherViewEntries', id);
   if(isCurrent) bindInsertClicks('#voucherViewEntries');
   $('#vvPdfBtn').addEventListener('click', function(){ printVoucher(id); });
   $('#vvExcelBtn').addEventListener('click', function(){ downloadVoucherExcel(id); });
@@ -2212,6 +2364,7 @@ function openTravel(entry){
   }
   $('#vehicleSelect').innerHTML = vehicleOptionsHtml(selectedVehicle);
   $('#fareInput').value = entry ? bn(entry.amount) : '';
+  $('#travelDate').value = entry ? entry.date : todayStr();
   $('#deleteTravelBtn').style.display = entry ? 'block' : 'none';
   showMsg('#travelMsg','');
   go('travel');
@@ -2224,6 +2377,7 @@ function openFood(entry){
   renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
   if(entry) $('#foodAmount').value = bn(entry.amount);
   else fillFoodAmount($('#foodAmount'), selectedFood);
+  $('#foodDate').value = entry ? entry.date : todayStr();
   $('#deleteFoodBtn').style.display = entry ? 'block' : 'none';
   showMsg('#foodMsg','');
   go('food');
@@ -2272,14 +2426,17 @@ $('#saveTravelBtn').addEventListener('click', function(){
   if(!to){ showMsg('#travelMsg','কোথায় যাচ্ছেন, সেটা লিখুন।'); return; }
   if(!vehicle){ showMsg('#travelMsg','যানবাহনের নাম লিখুন।'); return; }
   if(!fare || fare<=0){ showMsg('#travelMsg','ভাড়া লিখুন। ভাড়া ছাড়া সেভ হবে না।'); $('#fareInput').focus(); return; }
+  var entryDate = $('#travelDate').value;
+  if(!validDateStr(entryDate)){ showMsg('#travelMsg','তারিখ ঠিক করে বাছুন।'); return; }
   showMsg('#travelMsg','');
   var old = editingId ? ownEntry(editingId) : null;
-  var entry = baseEntry(old, 'travel', old ? old.date : todayStr(), fare, old ? (old.note||'') : '');
+  var entry = baseEntry(old, 'travel', entryDate, fare, old ? (old.note||'') : '');
   entry.from = from; entry.to = to; entry.vehicle = vehicle; entry.foodType = '';
   state.lastVehicle = vehicle;
   if(rememberVehicle(vehicle)) homeFormFor = '';
   rememberNewPlaces(entry.from, entry.to);
   upsertLocal(entry);
+  renumberVoucher(entry.voucherId); persist();
   editingId = null;
   renderAll(); go('home');
   toast(old ? 'হিসাব বদলানো হয়েছে' : 'যাতায়াত যোগ হয়েছে');
@@ -2288,12 +2445,15 @@ $('#saveTravelBtn').addEventListener('click', function(){
 $('#saveFoodBtn').addEventListener('click', function(){
   var amount = parseAmount($('#foodAmount').value);
   if(!amount || amount<=0){ showMsg('#foodMsg','খাবারের খরচ লিখুন।'); $('#foodAmount').focus(); return; }
+  var entryDate = $('#foodDate').value;
+  if(!validDateStr(entryDate)){ showMsg('#foodMsg','তারিখ ঠিক করে বাছুন।'); return; }
   showMsg('#foodMsg','');
   var old = editingId ? ownEntry(editingId) : null;
-  var entry = baseEntry(old, 'food', old ? old.date : todayStr(), amount, old ? (old.note||'') : '');
+  var entry = baseEntry(old, 'food', entryDate, amount, old ? (old.note||'') : '');
   entry.from = ''; entry.to = ''; entry.vehicle = ''; entry.foodType = selectedFood;
   rememberNewPlaces(entry.from, entry.to);
   upsertLocal(entry);
+  renumberVoucher(entry.voucherId); persist();
   editingId = null;
   renderAll(); go('home');
   toast(old ? 'হিসাব বদলানো হয়েছে' : 'খাবার যোগ হয়েছে');
