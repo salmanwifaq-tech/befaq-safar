@@ -52,10 +52,19 @@ header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1}
 .vtotal{text-align:center;padding:8px 10px 16px}
 .vtotal .label{font-size:13.5px;color:var(--muted)}
 .vtotal .amount{font-size:34px;font-weight:800;color:var(--green);line-height:1.2}
-.place-row{text-align:center;padding:0 10px 14px}
-.place-btn{border:1px solid #b9d2c4;background:#eef6f0;color:var(--green-dark);border-radius:999px;padding:7px 16px;font-size:14.5px;font-weight:800;cursor:pointer}
-.place-btn:active{background:var(--green-soft)}
-.place-summary{display:block;margin-top:5px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Md: স্থান বাছাই বড় লাইন নয় — ওপরের বারের সাইডে ছোট বাটন */
+.place-btn{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.place-btn:active{background:rgba(255,255,255,.18)}
+/* অফিস থেকে পাওয়া · মোট ব্যয় · বাকি — ছোট তিন ঘর */
+.money-row{display:flex;gap:8px;padding:4px 2px 14px}
+.money-box{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:9px 6px;text-align:center;font:inherit;color:var(--ink)}
+button.money-box{cursor:pointer}
+.money-box .mlabel{font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.35}
+.money-box .mvalue{font-size:20px;font-weight:800;color:var(--green-dark);line-height:1.3;white-space:nowrap}
+.money-box.expense .mvalue{color:var(--green)}
+.money-box.over .mvalue{color:var(--danger)}
+.money-box.set-advance{border-style:dashed;border-color:#b9d2c4;background:#eef6f0}
+.money-box.set-advance .mvalue{font-size:15.5px;color:var(--green-dark);padding:3px 0}
 .thana-group{font-size:13.5px;font-weight:800;color:var(--muted);margin:12px 0 7px}
 .thana-chip{padding:8px 13px;font-size:15px}
 #areaThanaCount{font-weight:700;color:var(--green-dark)}
@@ -200,6 +209,7 @@ nav button.on{color:var(--green);font-weight:800}
   <header>
     <button type="button" id="menuBtn" aria-label="মেনু">☰</button>
     <div class="app">BEFAQ SAFAR</div>
+    <button type="button" class="place-btn" id="homePlaceBtn" style="display:none">স্থান বাছাই</button>
     <span id="syncDot"></span>
   </header>
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
@@ -329,6 +339,9 @@ nav button.on{color:var(--green);font-weight:800}
           <input id="purposeInput" autocomplete="off" placeholder="নিজে লিখুন — যেমন: ২০২৩ সনের সনদ বিতরণ">
           <div class="suggest-list" id="purposeSuggest"></div>
         </div>
+        <label for="advanceInput">অফিস থেকে পাওয়া টাকা <span style="color:var(--muted);font-weight:600">(ঐচ্ছিক)</span></label>
+        <input id="advanceInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="যেমন: ৫০০০">
+        <div class="hint">অফিস থেকে টাকা পেয়ে থাকলে বসান — হোমে মোট ব্যয় বাদ দিয়ে বাকি টাকা দেখাবে। পরে বদলানোও যাবে।</div>
         <button type="button" class="bigbtn green save" id="saveVoucherBtn">ভাউচার শুরু করুন</button>
         <button type="button" class="bigbtn outline" id="cancelVoucherBtn" style="margin-top:10px">ফিরে যান</button>
         <div class="msg" id="voucherMsg"></div>
@@ -486,8 +499,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-19';
-var CODE_EXPECTED_VERSION = '2026-12-22-cte-18';
+var APP_VERSION = '2026-12-22-cte-20';
+var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য খাবার'];
@@ -729,7 +742,7 @@ function migrate(){
       return String(a.createdAt||a.date) < String(b.createdAt||b.date) ? -1 : 1;
     });
     var v = {
-      id: uid('v'), name: nm, region: '—', division: '', designation: '', purpose: '',
+      id: uid('v'), name: nm, region: '—', division: '', designation: '', purpose: '', advance: null,
       startDate: list.length ? list[0].date : todayStr(),
       finished: false, finishedAt: '', nextSeq: 1,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
@@ -740,6 +753,8 @@ function migrate(){
     if(nm === state.name && !state.currentVoucherId) state.currentVoucherId = v.id;
   });
   state.vouchers.forEach(function(v){
+    v.advance = (v.advance === null || v.advance === undefined || v.advance === '')
+      ? null : (+v.advance || 0);
     if(v.division === undefined) v.division = '';
     if(v.designation === undefined) v.designation = '';
     if(v.purpose === undefined) v.purpose = '';
@@ -796,7 +811,7 @@ function parseAmount(s){
 // Md: ভাড়া/টাকার ঘরে শুধু নম্বর — অক্ষর বা চিহ্ন লেখা যাবে না।
 // Bengali digits stay as typed (parseAmount converts them); everything
 // else is stripped on typing/paste. Phone keeps digits + a leading +.
-var AMOUNT_FIELD_IDS = {homeFare:1, homeFoodAmount:1, fareInput:1, foodAmount:1, insFare:1, insFoodAmount:1};
+var AMOUNT_FIELD_IDS = {homeFare:1, homeFoodAmount:1, fareInput:1, foodAmount:1, insFare:1, insFoodAmount:1, advanceInput:1};
 document.addEventListener('input', function(ev){
   var el = ev.target;
   if(!el || !el.id) return;
@@ -962,6 +977,11 @@ function totalsFor(list){
   t.grand = t.travel + t.food;
   return t;
 }
+// অফিস থেকে পাওয়া টাকা: বসানো না থাকলে null (০ বসালে ০-ই থাকবে)।
+function voucherAdvance(v){
+  if(!v || v.advance === null || v.advance === undefined || v.advance === '') return null;
+  return +v.advance || 0;
+}
 function voucherDateRange(v){
   var list = voucherEntries(v.id);
   var dates = list.map(function(e){ return e.date; }).sort();
@@ -1029,6 +1049,8 @@ var currentScreen = 'home';
 function go(screen){
   currentScreen = screen;
   $$('.screen').forEach(function(el){ el.classList.toggle('on', el.dataset.screen===screen); });
+  var pb = $('#homePlaceBtn');
+  if(pb) pb.style.display = (screen==='home' && state.name && state.phone) ? '' : 'none';
   window.scrollTo(0,0);
 }
 // ---------- header / sync bar ----------
@@ -1055,18 +1077,40 @@ var homeMode = 'travel';
 var homeFormFor = '';
 function voucherCardHtml(v){
   var list = voucherEntries(v.id);
-  return '<div class="region-line"><div class="label">বিতরণী অঞ্চল</div>'
+  var spent = totalsFor(list).grand;
+  var adv = voucherAdvance(v);
+  var html = '<div class="region-line"><div class="label">বিতরণী অঞ্চল</div>'
     + '<div class="region">' + esc(v.region) + '</div></div>'
-    + '<div class="vtotal"><div class="label">ভাউচারের মোট</div>'
-    + '<div class="amount">' + money(totalsFor(list).grand) + '</div></div>'
-    + placeButtonHtml();
+    + '<div class="money-row">';
+  if(adv === null){
+    html += '<button type="button" class="money-box set-advance" data-advance-edit="' + esc(v.id) + '">'
+      + '<div class="mlabel">অফিস থেকে পাওয়া</div>'
+      + '<div class="mvalue">পাওয়া টাকা বসান</div></button>';
+  } else {
+    html += '<button type="button" class="money-box" data-advance-edit="' + esc(v.id) + '">'
+      + '<div class="mlabel">অফিস থেকে পাওয়া</div>'
+      + '<div class="mvalue">' + money(adv) + '</div></button>';
+  }
+  html += '<div class="money-box expense"><div class="mlabel">মোট ব্যয়</div>'
+    + '<div class="mvalue">' + money(spent) + '</div></div>';
+  if(adv !== null){
+    var rest = adv - spent;
+    html += '<button type="button" class="money-box' + (rest < 0 ? ' over' : '') + '" data-advance-edit="' + esc(v.id) + '">'
+      + '<div class="mlabel">' + (rest < 0 ? 'বেশি খরচ' : 'বাকি') + '</div>'
+      + '<div class="mvalue">' + money(Math.abs(rest)) + '</div></button>';
+  }
+  return html + '</div>';
 }
-function placeButtonHtml(){
-  var summary = state.area
-    ? areaSummary(state.area) + ' (' + bn(areaThanas(state.area).length) + 'টি থানা)'
-    : 'এলাকা বাছা হয়নি';
-  return '<div class="place-row"><button type="button" class="place-btn" id="homePlaceBtn">স্থান বাছাই করুন</button>'
-    + '<span class="place-summary">' + esc(summary) + '</span></div>';
+// পাওয়া/বাকি ঘরে চাপ দিলে ভাউচারের তথ্য বদলের পর্দা, টাকার ঘরে কার্সর।
+function bindAdvanceEdit(rootSel){
+  $$(rootSel + ' [data-advance-edit]').forEach(function(el){
+    el.addEventListener('click', function(){
+      var v = voucherById(el.dataset.advanceEdit);
+      if(!v) return;
+      openVoucherForm(v);
+      setTimeout(function(){ var i = $('#advanceInput'); if(i) i.focus(); }, 60);
+    });
+  });
 }
 function vehicleOptionsHtml(selected){
   return vehicleList().map(function(v){
@@ -1205,13 +1249,15 @@ function renderHome(){
   } else {
     homeFormFor = '';
     box.innerHTML = '<div class="region-line"><div class="label">বিতরণী অঞ্চল</div>'
-      + '<div class="region">নতুন সফর শুরু করুন</div></div>' + placeButtonHtml();
+      + '<div class="region">নতুন সফর শুরু করুন</div></div>';
     $('#homeFormWrap').innerHTML =
       '<button type="button" class="bigbtn green" id="homeNewVoucherBtn">নতুন ভাউচার শুরু করুন</button>';
     $('#homeNewVoucherBtn').addEventListener('click', function(){ openVoucherForm(null); });
     $('#latestEntryBox').innerHTML = '';
   }
-  if($('#homePlaceBtn')) $('#homePlaceBtn').addEventListener('click', openArea);
+  bindAdvanceEdit('#currentVoucherBox');
+  var pb = $('#homePlaceBtn');
+  if(pb) pb.style.display = (currentScreen==='home' && state.name && state.phone) ? '' : 'none';
   renderPast();
 }
 function renderPast(){
@@ -1243,6 +1289,7 @@ function closeDrawer(){
   $('#drawerBackdrop').classList.remove('show');
 }
 $('#menuBtn').addEventListener('click', openDrawer);
+$('#homePlaceBtn').addEventListener('click', openArea);
 $('#drawerBackdrop').addEventListener('click', closeDrawer);
 $$('#drawerNav button').forEach(function(btn){
   btn.addEventListener('click', function(){
@@ -1344,6 +1391,8 @@ function openVoucherForm(voucher){
   $('#regionInput').value = voucher && voucher.region!=='—' ? voucher.region
     : (!voucher ? areaRegionText() : '');
   $('#purposeInput').value = voucher ? (voucher.purpose || '') : '';
+  var adv = voucher ? voucherAdvance(voucher) : null;
+  $('#advanceInput').value = adv === null ? '' : bn(adv);
   showMsg('#voucherMsg', voucher && voucher.region==='—'
     ? 'আগের হিসাবগুলো এই ভাউচারে রাখা হয়েছে। বিতরণী অঞ্চল লিখে সেভ করুন।' : '', true);
   go('voucherForm');
@@ -1360,6 +1409,7 @@ function openCopyVoucher(id){
   $('#designationInput').value = src.designation || '';
   $('#regionInput').value = src.region && src.region!=='—' ? src.region : '';
   $('#purposeInput').value = src.purpose || '';
+  $('#advanceInput').value = ''; // নতুন সফরের পাওয়া টাকা আলাদা করে বসাতে হবে
   showMsg('#voucherMsg', 'আগের ভাউচারের সব হিসাব (' + bn(voucherEntries(id).length)
     + 'টি) নতুন তারিখে কপি হবে। অঞ্চল বা কারণ বদলাতে চাইলে এখানেই বদলে নিন।', true);
   go('voucherForm');
@@ -1375,6 +1425,8 @@ $('#saveVoucherBtn').addEventListener('click', function(){
   var designation = $('#designationInput').value.trim().replace(/\s+/g,' ');
   var region = $('#regionInput').value.trim().replace(/\s+/g,' ');
   var purpose = $('#purposeInput').value.trim().replace(/\s+/g,' ');
+  var advanceRaw = $('#advanceInput').value.trim();
+  var advance = advanceRaw ? parseAmount(advanceRaw) : null;
   var startDate = editingVoucherId && voucherById(editingVoucherId)
     ? voucherById(editingVoucherId).startDate : todayStr();
   if(!region){ showMsg('#voucherMsg','বিতরণী অঞ্চল লিখুন। যেমন: খুলনা, বাগেরহাট, সাতক্ষীরা'); return; }
@@ -1385,7 +1437,7 @@ $('#saveVoucherBtn').addEventListener('click', function(){
     if(v){
       var regionChanged = v.region !== region;
       v.division = division; v.designation = designation;
-      v.region = region; v.purpose = purpose; v.startDate = startDate;
+      v.region = region; v.purpose = purpose; v.startDate = startDate; v.advance = advance;
       v.updatedAt = new Date().toISOString(); v.syncState = 'pending';
       if(regionChanged){
         state.entries.forEach(function(e){
@@ -1404,7 +1456,7 @@ $('#saveVoucherBtn').addEventListener('click', function(){
       cur.updatedAt = cur.finishedAt; cur.syncState = 'pending';
     }
     var nv = { id: uid('v'), name: state.name, division: division, designation: designation,
-               region: region, purpose: purpose, startDate: startDate,
+               region: region, purpose: purpose, startDate: startDate, advance: advance,
                finished: false, finishedAt: '', nextSeq: 1,
                createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
                syncState: 'pending' };
@@ -1479,6 +1531,7 @@ function openVoucherView(id){
   $('#voucherViewEntries').innerHTML = '<div class="section">দিন অনুযায়ী হিসাব</div>'
     + (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন।</p>' : '')
     + groupedEntriesHtml(list, true, !!isCurrent);
+  bindAdvanceEdit('#voucherViewBox');
   bindEntryClicks('#voucherViewEntries');
   if(isCurrent) bindInsertClicks('#voucherViewEntries');
   $('#vvPdfBtn').addEventListener('click', function(){ printVoucher(id); });
@@ -1944,6 +1997,8 @@ function mergeRestored(data, bucket){
     if(lv && lv.syncState !== 'synced') return;
     var v = { id: sv.id, name: bucket.name, division: sv.division||'', designation: sv.designation||'',
               region: sv.region||'—', purpose: sv.purpose||'', startDate: sv.startDate||todayStr(),
+              advance: sv.advance === undefined ? (lv ? voucherAdvance(lv) : null)
+                : (sv.advance === '' || sv.advance === null ? null : (+sv.advance || 0)),
               finished: !!sv.finished, finishedAt: sv.finishedAt||'', nextSeq: 1,
               createdAt: sv.createdAt || sv.updatedAt || new Date().toISOString(),
               updatedAt: sv.updatedAt || '', syncState: 'synced' };
@@ -2368,6 +2423,7 @@ function syncNow(manual){
     vouchers: pendingVouchers.map(function(v){
       return { id:v.id, name:bucket.name, phone: bucket.phone || '', division:v.division||'', designation:v.designation||'',
                region:v.region, purpose:v.purpose||'', startDate:v.startDate,
+               advance: voucherAdvance(v) === null ? '' : voucherAdvance(v),
                finished:!!v.finished, updatedAt:v.updatedAt };
     }),
     entries: pending.map(function(e){
@@ -2397,7 +2453,12 @@ function syncNow(manual){
       else if(failed[e.id]){ e.syncState='error'; e.lastError=failed[e.id]; }
     });
     bucket.vouchers.forEach(function(v){
-      if(ackedVouchers[v.id]) v.syncState='synced';
+      if(!ackedVouchers[v.id]) return;
+      // পুরনো কোড অফিস থেকে পাওয়া টাকা রাখতে পারে না — নতুন কোড
+      // বসানো পর্যন্ত ওই ভাউচার বাকি থাকবে, টাকাটা হারাবে না।
+      if(data.version && data.version !== CODE_EXPECTED_VERSION
+          && voucherAdvance(v) !== null) return;
+      v.syncState='synced';
     });
     if(data.registered) bucket.pendingRegister = false;
     if(Array.isArray(data.ackedPlaces)){
