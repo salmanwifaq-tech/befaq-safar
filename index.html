@@ -191,6 +191,18 @@ nav button{border:0;background:transparent;color:var(--muted);padding:13px 4px;c
 nav button.on{color:var(--green);font-weight:800}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));width:max-content;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:14.5px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* খাবারের ধারাবাহিকতা ভাঙলে লাল/কমলা সতর্কবার্তা + ব্যানার */
+.food-order-banner{background:#fff1e0;border:2px solid var(--orange);color:#7c2d12;border-radius:16px;padding:13px 14px;margin:14px 0 4px;line-height:1.55}
+.food-order-banner b{display:block;color:var(--danger);font-size:16px;margin-bottom:3px}
+.food-order-banner .foa-go{margin-top:10px;border:0;background:var(--danger);color:#fff;border-radius:12px;padding:11px 18px;font-weight:800;cursor:pointer;min-height:46px}
+.food-order-alert{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:72;background:#fff1e0;border:2px solid var(--danger);color:#7c2d12;border-radius:16px;padding:14px;box-shadow:0 16px 36px rgba(34,48,42,.28);display:none;max-width:536px;margin:0 auto}
+.food-order-alert.show{display:block}
+.food-order-alert .foa-title{font-weight:800;color:var(--danger);font-size:16.5px;margin-bottom:3px}
+.food-order-alert .foa-text{font-weight:700;line-height:1.55}
+.food-order-alert .foa-btns{display:flex;gap:8px;margin-top:11px}
+.food-order-alert .foa-btns button{flex:1;border-radius:12px;padding:11px 8px;font-weight:800;cursor:pointer;min-height:48px}
+.food-order-alert #foodOrderGoBtn{border:0;background:var(--danger);color:#fff}
+.food-order-alert #foodOrderLaterBtn{border:1px solid #e5b98a;background:#fff;color:#7c2d12}
 #printArea{display:none}
 /* ---- voucher print (Md uploaded format: ফরম ৬, A4 portrait) ---- */
 .vpage{position:relative;width:210mm;height:296mm;padding:5mm 0 0;background:#fff;color:#000;overflow:hidden;page-break-after:always;
@@ -267,7 +279,7 @@ nav button.on{color:var(--green);font-weight:800}
 }
 @media print{
   body{background:#fff}
-  .wrap,nav,.toast{display:none !important}
+  .wrap,nav,.toast,.food-order-alert{display:none !important}
   #printArea{display:block}
 }
 </style>
@@ -570,12 +582,20 @@ nav button.on{color:var(--green);font-weight:800}
   </main>
 
 </div>
+<div class="food-order-alert" id="foodOrderAlert" role="alert">
+  <div class="foa-title">⚠ খাবারের ধারাবাহিকতা ঠিক নেই</div>
+  <div class="foa-text" id="foodOrderAlertText"></div>
+  <div class="foa-btns">
+    <button type="button" id="foodOrderGoBtn">সাজানে যান</button>
+    <button type="button" id="foodOrderLaterBtn">পরে ঠিক করব</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div id="printArea"></div>
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-28';
+var APP_VERSION = '2026-12-22-cte-29';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1084,6 +1104,79 @@ function foodTaken(voucherId, date, foodType, excludeId){
 function foodDupMsg(date, foodType){
   return foodType + ' কয়বার খাবেন?';
 }
+// খাবারের ধারাবাহিকতা: প্রতিদিন সকালের নাস্তা → দুপুরের খাবার →
+// সন্ধ্যার নাস্তা → রাতের খাবার — এই ক্রমেই থাকতে হবে। আগে দুপুর দিয়ে
+// পরে সকালের নাস্তা দিলে হিসাব যোগ হবে ঠিকই, কিন্তু কর্মীকে জানিয়ে
+// দিতে হবে: সাজান থেকে সকালের নাস্তা দুপুরের খাবারের আগে বসাতে হবে।
+// আনুষাঙ্গিক খরচ এই নিয়মের বাইরে।
+var FOOD_ORDER_POSSESSIVE = {'সকালের নাস্তা':'সকালের নাস্তার','দুপুরের খাবার':'দুপুরের খাবারের',
+  'সন্ধ্যার নাস্তা':'সন্ধ্যার নাস্তার','রাতের খাবার':'রাতের খাবারের'};
+function foodOrderViolations(voucherId){
+  var byDate = {};
+  sortEntries(voucherEntries(voucherId)).forEach(function(e){
+    if(e.type==='food' && FIXED_FOODS.indexOf(e.foodType) >= 0){
+      (byDate[e.date] = byDate[e.date] || []).push(e.foodType);
+    }
+  });
+  var out = [], seen = {};
+  Object.keys(byDate).sort().forEach(function(date){
+    var foods = byDate[date];
+    for(var i=0;i<foods.length;i++){
+      for(var j=i+1;j<foods.length;j++){
+        // পরে বসানো খাবারটা ধারাবাহিকতায় আগের হলে ক্রম ভেঙেছে
+        if(FIXED_FOODS.indexOf(foods[j]) < FIXED_FOODS.indexOf(foods[i])){
+          var key = date + '|' + foods[j] + '|' + foods[i];
+          if(!seen[key]){ seen[key] = 1; out.push({date:date, before:foods[j], after:foods[i]}); }
+        }
+      }
+    }
+  });
+  return out;
+}
+function foodOrderWarningText(voucherId){
+  var vs = foodOrderViolations(voucherId);
+  if(!vs.length) return '';
+  return 'ধারাবাহিকতা ঠিক রাখুন: ' + vs.map(function(v){
+    return 'সব হিসাবের সাজান থেকে ' + v.before + ' '
+      + (FOOD_ORDER_POSSESSIVE[v.after] || v.after) + ' আগে বসিয়ে নিন';
+  }).join('। ') + '।';
+}
+function foodOrderBannerHtml(voucherId){
+  var text = foodOrderWarningText(voucherId);
+  if(!text) return '';
+  return '<div class="food-order-banner" id="foodOrderBanner" role="alert">'
+    + '<b>⚠ খাবারের ধারাবাহিকতা ঠিক নেই</b><div>' + esc(text) + '</div>'
+    + (reorderMode ? ''
+        : '<button type="button" class="foa-go" data-food-order-goto="'
+          + esc(voucherId) + '">সাজানে যান</button>')
+    + '</div>';
+}
+var foodOrderAlertVoucherId = null;
+function hideFoodOrderAlert(){
+  var a = $('#foodOrderAlert');
+  if(a) a.classList.remove('show');
+  foodOrderAlertVoucherId = null;
+}
+function notifyFoodOrder(voucherId){
+  var text = voucherId ? foodOrderWarningText(voucherId) : '';
+  if(!text){ hideFoodOrderAlert(); return false; }
+  foodOrderAlertVoucherId = voucherId;
+  $('#foodOrderAlertText').textContent = text;
+  $('#foodOrderAlert').classList.add('show');
+  return true;
+}
+function goFoodOrderReorder(voucherId){
+  hideFoodOrderAlert();
+  reorderMode = true;
+  closeDateRange();
+  openVoucherView(voucherId);
+  var box = $('#voucherViewEntries');
+  if(box) box.scrollIntoView({block:'start'});
+}
+$('#foodOrderGoBtn').addEventListener('click', function(){
+  if(foodOrderAlertVoucherId) goFoodOrderReorder(foodOrderAlertVoucherId);
+});
+$('#foodOrderLaterBtn').addEventListener('click', hideFoodOrderAlert);
 function defaultFoodType(voucherId, date){
   var order = ['দুপুরের খাবার','রাতের খাবার','সকালের নাস্তা','সন্ধ্যার নাস্তা'];
   for(var i=0;i<order.length;i++){
@@ -1230,6 +1323,8 @@ function applyReorder(voucherId, orderedIds){
   var byId = {};
   list.forEach(function(e){ byId[e.id] = e; });
   if(!orderedIds.every(function(id){ return byId[id]; })) return false;
+  var violationsBefore = foodOrderViolations(voucherId).map(function(v){
+    return v.date + '|' + v.before + '|' + v.after; });
   var travelBefore = sortEntries(list).filter(function(e){ return e.type==='travel'; })
     .map(function(e){ return e.id; }).join(',');
   var travelAfter = orderedIds.filter(function(id){ return byId[id].type==='travel'; }).join(',');
@@ -1248,6 +1343,10 @@ function applyReorder(voucherId, orderedIds){
   if(v) v.nextSeq = list.length + 1;
   persist();
   renderAll();
+  var newViolation = foodOrderViolations(voucherId).some(function(v){
+    return violationsBefore.indexOf(v.date + '|' + v.before + '|' + v.after) < 0; });
+  if(newViolation) notifyFoodOrder(voucherId);
+  else if(!foodOrderViolations(voucherId).length) hideFoodOrderAlert();
   if(changed) syncNow(false);
   return changed > 0;
 }
@@ -1419,6 +1518,7 @@ $('#drApplyBtn').addEventListener('click', function(){
   renumberVoucher(voucherId);
   persist(); renderAll(); openVoucherView(voucherId);
   toast(moved ? bn(moved) + 'টি হিসাবের তারিখ বসানো হয়েছে' : 'তারিখ একই আছে');
+  notifyFoodOrder(voucherId);
   syncNow(false);
 });
 function bindDayDateClicks(rootSel, voucherId){
@@ -1617,6 +1717,7 @@ function setHomeMode(mode){
   showMsg('#homeMsg','');
 }
 function saveHomeEntry(){
+  var foodOrderWarnVoucherId = null;
   var v = currentVoucher();
   if(!v){ openVoucherForm(null); return; }
   if(homeMode==='travel'){
@@ -1658,10 +1759,12 @@ function saveHomeEntry(){
     upsertLocal(fentry);
     if(ftype==='অন্যান্য') $('#homeOtherHead').value = '';
     fillFoodAmount($('#homeFoodAmount'), ftype);
-    toast(ftype==='অন্যান্য' ? 'অন্যান্য খরচ যোগ হয়েছে' : 'খাবার যোগ হয়েছে');
+    if(ftype!=='অন্যান্য' && foodOrderViolations(v.id).length) foodOrderWarnVoucherId = v.id;
+    else toast(ftype==='অন্যান্য' ? 'অন্যান্য খরচ যোগ হয়েছে' : 'খাবার যোগ হয়েছে');
   }
   renderAll();
   refreshHomeFoodOptions();
+  if(foodOrderWarnVoucherId) notifyFoodOrder(foodOrderWarnVoucherId);
   $$('.suggest-list').forEach(function(el){ el.classList.remove('show'); });
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   syncNow(false);
@@ -1996,7 +2099,8 @@ function openVoucherView(id){
   var canReorder = list.length > 1;
   if(!canReorder) reorderMode = false;
   $('#voucherViewEntries').innerHTML =
-    '<div class="entries-head"><div class="section">দিন অনুযায়ী হিসাব</div>'
+    foodOrderBannerHtml(id)
+    + '<div class="entries-head"><div class="section">দিন অনুযায়ী হিসাব</div>'
     + (canReorder
         ? '<button type="button" class="sort-btn' + (reorderMode ? ' on' : '') + '" id="reorderToggleBtn">'
           + (reorderMode ? 'হয়ে গেছে' : 'সাজান') + '</button>'
@@ -2015,6 +2119,9 @@ function openVoucherView(id){
     openVoucherView(id);
   });
   if(reorderMode) bindReorder(id);
+  $$('#voucherViewEntries [data-food-order-goto]').forEach(function(el){
+    el.addEventListener('click', function(){ goFoodOrderReorder(el.dataset.foodOrderGoto); });
+  });
   bindAdvanceEdit('#voucherViewBox');
   if(advDraft !== null && $('#advAllInput')){
     $('#advAllInput').value = advDraft;
@@ -2640,7 +2747,11 @@ $('#saveFoodBtn').addEventListener('click', function(){
   renumberVoucher(entry.voucherId); persist();
   editingId = null;
   renderAll(); refreshHomeFoodOptions(); go('home');
-  toast(old ? 'হিসাব বদলানো হয়েছে' : (selectedFood==='অন্যান্য' ? 'অন্যান্য খরচ যোগ হয়েছে' : 'খাবার যোগ হয়েছে'));
+  if(selectedFood!=='অন্যান্য' && notifyFoodOrder(entry.voucherId)){
+    // ধারাবাহিকতা ভেঙেছে — লাল সতর্কবার্তাই আসবে, সাধারণ toast নয়
+  } else {
+    toast(old ? 'হিসাব বদলানো হয়েছে' : (selectedFood==='অন্যান্য' ? 'অন্যান্য খরচ যোগ হয়েছে' : 'খাবার যোগ হয়েছে'));
+  }
   syncNow(false);
 });
 function deleteEntry(id){
@@ -2660,6 +2771,7 @@ function deleteEntry(id){
   renderAll();
   if(stayVoucher) openVoucherView(stayVoucher); else go('home');
   refreshHomeFoodOptions();
+  if(!foodOrderViolations(e.voucherId).length) hideFoodOrderAlert();
   toast('হিসাব মুছে ফেলা হয়েছে');
   syncNow(false);
 }
@@ -2794,7 +2906,11 @@ $('#saveInsertBtn').addEventListener('click', function(){
   persist();
   renderAll();
   openVoucherView(v.id);
-  toast('মাঝখানে হিসাব যোগ হয়েছে');
+  if(entry.type==='food' && notifyFoodOrder(v.id)){
+    // ধারাবাহিকতা ভেঙেছে — লাল সতর্কবার্তাই আসবে
+  } else {
+    toast('মাঝখানে হিসাব যোগ হয়েছে');
+  }
   syncNow(false);
 });
 
@@ -3359,6 +3475,9 @@ window.__cte = {
   printVoucher: printVoucher,
   openVoucherView: openVoucherView,
   applyReorder: applyReorder,
+  foodOrderViolations: foodOrderViolations,
+  foodOrderWarningText: foodOrderWarningText,
+  notifyFoodOrder: notifyFoodOrder,
   voucherFoodLabel: voucherFoodLabel,
   sortEntries: sortEntries,
   areaHierarchy: areaHierarchy,
