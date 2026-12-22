@@ -182,7 +182,8 @@ body.reordering{overscroll-behavior:none}
 .insert-btn{display:block;width:100%;border:1.5px dashed #b9d2c4;background:transparent;color:var(--green);border-radius:14px;padding:9px 6px;margin:0 0 9px;cursor:pointer;font-size:15px;font-weight:700;min-height:44px;min-width:0;overflow-wrap:anywhere}
 .insert-btn:active{background:var(--green-soft)}
 .insert-row{display:flex;gap:8px;margin:0 0 9px}
-.insert-row .insert-btn{flex:1;margin:0}
+.insert-row .insert-btn{flex:1.6 1 0;margin:0;font-size:14px;padding:9px 4px}
+.insert-row .date-insert-btn{flex:1 1 0}
 .date-insert-btn{border:1.5px dashed #d8b98a;background:transparent;color:#9a6a1f;border-radius:14px;padding:9px 10px;cursor:pointer;font-size:14px;font-weight:700;white-space:nowrap;min-height:44px;flex:0 1 auto}
 .date-insert-btn:active{background:#fdf3e0}
 .dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 2px 8px}
@@ -603,7 +604,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-30';
+var APP_VERSION = '2026-12-22-cte-31';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1270,7 +1271,7 @@ function insertRowHtml(afterId, insertable, dayDateEditable, nextDate){
   if(!insertable && !dayDateEditable) return '';
   var html = '<div class="insert-row">';
   if(insertable) html += insertBtnHtml(afterId);
-  if(dayDateEditable && nextDate){
+  if(dayDateEditable){
     html += '<button type="button" class="date-insert-btn" data-date-after="' + esc(afterId || '') + '">＋ তারিখ বসান</button>';
   }
   html += '</div>';
@@ -1310,9 +1311,9 @@ function groupedEntriesHtml(list, clickable, insertable, dayDateEditable, deleta
   });
   return html;
 }
-function bindInsertClicks(rootSel){
+function bindInsertClicks(rootSel, voucherId){
   $$(rootSel + ' [data-insert-after]').forEach(function(el){
-    el.addEventListener('click', function(){ openInsert(el.dataset.insertAfter); });
+    el.addEventListener('click', function(){ openInsert(el.dataset.insertAfter, voucherId); });
   });
 }
 // ---------- সাজান (হাতে উপর-নিচ) ----------
@@ -2206,10 +2207,10 @@ function openVoucherView(id){
     + '</div>'
     + (reorderMode
         ? '<p class="hint" style="margin:0 2px 10px">যেকোনো হিসাব ≡ ধরে উপর-নিচ করা যাবে — যাতায়াত, খাবার, আনুষাঙ্গিক সব। এখানে যেভাবে থাকবে ফাইনাল PDF-এও সেভাবেই হবে। শেষ হলে “হয়ে গেছে” চাপুন।</p>'
-        : (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন। মাঝখানে “＋ তারিখ বসান” চেপে কোথা থেকে কোথা পর্যন্ত বেছে দিলে শুধু ওই হিসাবগুলো ওই তারিখের হবে। ক্রম বদলাতে “সাজান” চাপুন।</p>' : ''))
+        : ('<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন। মাঝখানে “＋ তারিখ বসান” চেপে কোথা থেকে কোথা পর্যন্ত বেছে দিলে শুধু ওই হিসাবগুলো ওই তারিখের হবে। ক্রম বদলাতে “সাজান” চাপুন।</p>'))
     + (reorderMode
         ? groupedEntriesHtml(list, false, false, false, false, true)
-        : groupedEntriesHtml(list, true, !!isCurrent, true, true));
+        : groupedEntriesHtml(list, true, true, true, true));
   var reorderBtn = $('#reorderToggleBtn');
   if(reorderBtn) reorderBtn.addEventListener('click', function(){
     reorderMode = !reorderMode;
@@ -2244,7 +2245,7 @@ function openVoucherView(id){
   });
   bindEntryClicks('#voucherViewEntries');
   bindDayDateClicks('#voucherViewEntries', id);
-  if(isCurrent) bindInsertClicks('#voucherViewEntries');
+  bindInsertClicks('#voucherViewEntries', id);
   $('#vvPdfBtn').addEventListener('click', function(){ printVoucher(id); });
   $('#vvExcelBtn').addEventListener('click', function(){ downloadVoucherExcel(id); });
   $('#vvEditBtn').addEventListener('click', function(){ openVoucherForm(voucherById(id)); });
@@ -2878,6 +2879,7 @@ $('#deleteFoodBtn').addEventListener('click', function(){ if(editingId) deleteEn
 
 // ---------- insert a missed entry in the middle (current voucher only) ----------
 var insertAfterId = null; // '' = before first entry
+var insertVoucherId = null; // যে ভাউচারের সব হিসাব থেকে যোগ হচ্ছে
 var insertMode = 'travel';
 var insertDate = '';
 function setInsertMode(mode){
@@ -2888,8 +2890,9 @@ function setInsertMode(mode){
   $('#insFoodFields').style.display = mode==='food' ? 'block' : 'none';
   showMsg('#insertMsg','');
 }
-function openInsert(afterId){
-  var v = currentVoucher();
+function openInsert(afterId, voucherId){
+  var v = (voucherId && voucherById(voucherId)) || currentVoucher();
+  insertVoucherId = v ? v.id : null;
   if(!v){ toast('আগে ভাউচার শুরু করুন'); return; }
   var list = sortEntries(voucherEntries(v.id));
   if(!list.length){ go('home'); return; }
@@ -2935,18 +2938,18 @@ $('#insVehicle').addEventListener('change', function(){
 $('#insFoodType').addEventListener('change', function(){
   fillFoodAmount($('#insFoodAmount'), this.value);
   $('#insOtherWrap').style.display = this.value==='অন্যান্য' ? 'block' : 'none';
-  var vv = currentVoucher();
+  var vv = (insertVoucherId && voucherById(insertVoucherId)) || currentVoucher();
   warnIfFoodTaken('#insertMsg', vv ? vv.id : null, insertDate || todayStr(), this.value, null);
   if(this.value==='অন্যান্য') $('#insOtherHead').focus();
 });
 attachSuggest($('#insFrom'), $('#insFromSuggest'), placeMatches);
 attachSuggest($('#insTo'), $('#insToSuggest'), placeMatches);
 $('#cancelInsertBtn').addEventListener('click', function(){
-  var v = currentVoucher();
+  var v = (insertVoucherId && voucherById(insertVoucherId)) || currentVoucher();
   if(v) openVoucherView(v.id); else go('home');
 });
 $('#saveInsertBtn').addEventListener('click', function(){
-  var v = currentVoucher();
+  var v = (insertVoucherId && voucherById(insertVoucherId)) || currentVoucher();
   if(!v){ go('home'); return; }
   var list = sortEntries(voucherEntries(v.id));
   var idx = insertAfterId
