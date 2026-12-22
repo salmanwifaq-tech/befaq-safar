@@ -561,7 +561,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-25';
+var APP_VERSION = '2026-12-22-cte-26';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1061,8 +1061,7 @@ function foodTaken(voucherId, date, foodType, excludeId){
   })[0] || null;
 }
 function foodDupMsg(date, foodType){
-  return (date===todayStr() ? 'আজকের ' : fmtDateShort(date) + ' তারিখের ')
-    + foodType + ' আগেই দেওয়া হয়েছে। এক দিনে একবারই দেওয়া যাবে।';
+  return foodType + ' কয়বার খাবেন?';
 }
 function defaultFoodType(voucherId, date){
   var order = ['দুপুরের খাবার','রাতের খাবার','সকালের নাস্তা','সন্ধ্যার নাস্তা'];
