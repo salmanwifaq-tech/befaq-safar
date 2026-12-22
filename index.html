@@ -52,6 +52,13 @@ header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1}
 .vtotal{text-align:center;padding:8px 10px 16px}
 .vtotal .label{font-size:13.5px;color:var(--muted)}
 .vtotal .amount{font-size:34px;font-weight:800;color:var(--green);line-height:1.2}
+.place-row{text-align:center;padding:0 10px 14px}
+.place-btn{border:1px solid #b9d2c4;background:#eef6f0;color:var(--green-dark);border-radius:999px;padding:7px 16px;font-size:14.5px;font-weight:800;cursor:pointer}
+.place-btn:active{background:var(--green-soft)}
+.place-summary{display:block;margin-top:5px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thana-group{font-size:13.5px;font-weight:800;color:var(--muted);margin:12px 0 7px}
+.thana-chip{padding:8px 13px;font-size:15px}
+#areaThanaCount{font-weight:700;color:var(--green-dark)}
 .toggle{display:grid;grid-template-columns:1fr 1fr;background:#ece7d8;border-radius:14px;padding:4px;margin-bottom:14px}
 .toggle button{border:0;background:transparent;padding:10px;border-radius:11px;font-size:16px;font-weight:700;color:var(--muted);cursor:pointer}
 .toggle button.on{background:#fff;color:var(--green-dark);box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -281,14 +288,15 @@ nav button.on{color:var(--green);font-weight:800}
     <section class="screen" data-screen="area">
       <div class="card">
         <div class="section" style="margin-top:0">এলাকা বাছুন</div>
-        <p class="hint" style="margin-top:0">যে এলাকায় সফর করছেন, একবার বেছে সেভ করে রাখুন। তারপর যাতায়াতের জায়গা লিখতে গেলে ওই থানার ইউনিয়ন আর এলাকার নামগুলো নিজে থেকে আসবে। চাইলে হাতেও লিখতে পারবেন, বেছে নিয়ে বদলেও লিখতে পারবেন।</p>
+        <p class="hint" style="margin-top:0">যে এলাকায় সফর করছেন, একবার বেছে সেভ করে রাখুন। একই জেলার একাধিক থানাও বাছা যাবে। তারপর যাতায়াতের জায়গা লিখতে গেলে বাছা সব থানার ইউনিয়ন আর এলাকার নামগুলো নিজে থেকে আসবে। চাইলে হাতেও লিখতে পারবেন, বেছে নিয়ে বদলেও লিখতে পারবেন।</p>
         <div class="hint" id="areaSavedLine" style="font-weight:700;color:var(--green-dark)"></div>
         <label for="areaDivision">বিভাগ</label>
         <select id="areaDivision"></select>
         <label for="areaDistrict">জেলা</label>
         <select id="areaDistrict"></select>
-        <label for="areaThana">থানা / উপজেলা</label>
-        <select id="areaThana"></select>
+        <label>থানা / উপজেলা <span style="color:var(--muted);font-weight:600">(একাধিক বাছা যাবে)</span></label>
+        <div id="areaThanaList"></div>
+        <div class="hint" id="areaThanaCount"></div>
         <button type="button" class="bigbtn green save" id="saveAreaBtn">এলাকা সেভ করুন</button>
         <button type="button" class="bigbtn outline" id="clearAreaBtn" style="margin-top:10px">এলাকা মুছে ফেলুন</button>
         <button type="button" class="bigbtn outline" id="areaBackBtn" style="margin-top:10px">হোমে ফিরে যান</button>
@@ -478,7 +486,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-18';
+var APP_VERSION = '2026-12-22-cte-19';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-18';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -545,6 +553,14 @@ function normalizeBucket(b){
   out.knownNames = out.name ? [out.name] : [];
   if(!out.settings || typeof out.settings!=='object') out.settings = {endpointUrl:''};
   if(!out.area || typeof out.area!=='object') out.area = null;
+  if(out.area){
+    var ths = Array.isArray(out.area.thanas) ? out.area.thanas.filter(function(t){ return typeof t==='string' && t; }) : [];
+    if(out.area.thana && ths.indexOf(out.area.thana) < 0) ths.unshift(out.area.thana);
+    ths = ths.filter(function(t,i){ return ths.indexOf(t)===i; });
+    out.area = (out.area.division && out.area.district && ths.length)
+      ? { division: out.area.division, district: out.area.district, thanas: ths, thana: ths[0] }
+      : null;
+  }
   if(!Array.isArray(out.areaCache)) out.areaCache = null;
   if(!Array.isArray(out.pendingPlaces)) out.pendingPlaces = [];
   return out;
@@ -1019,7 +1035,7 @@ function go(screen){
 function renderHeader(){
   $('#drawerWho').textContent = state.name || '';
   $('#drawerArea').textContent = state.area
-    ? 'আপনার এলাকা: ' + state.area.thana + ', ' + state.area.district : '';
+    ? 'আপনার এলাকা: ' + areaSummary(state.area) : '';
   $('#drawerVersion').innerHTML = 'অ্যাপ সংস্করণ: ' + esc(APP_VERSION)
     + (state.codeVersion
         ? '<br>কোড সংস্করণ: ' + esc(state.codeVersion) + (state.codeVersion===CODE_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)')
@@ -1042,7 +1058,15 @@ function voucherCardHtml(v){
   return '<div class="region-line"><div class="label">বিতরণী অঞ্চল</div>'
     + '<div class="region">' + esc(v.region) + '</div></div>'
     + '<div class="vtotal"><div class="label">ভাউচারের মোট</div>'
-    + '<div class="amount">' + money(totalsFor(list).grand) + '</div></div>';
+    + '<div class="amount">' + money(totalsFor(list).grand) + '</div></div>'
+    + placeButtonHtml();
+}
+function placeButtonHtml(){
+  var summary = state.area
+    ? areaSummary(state.area) + ' (' + bn(areaThanas(state.area).length) + 'টি থানা)'
+    : 'এলাকা বাছা হয়নি';
+  return '<div class="place-row"><button type="button" class="place-btn" id="homePlaceBtn">স্থান বাছাই করুন</button>'
+    + '<span class="place-summary">' + esc(summary) + '</span></div>';
 }
 function vehicleOptionsHtml(selected){
   return vehicleList().map(function(v){
@@ -1181,12 +1205,13 @@ function renderHome(){
   } else {
     homeFormFor = '';
     box.innerHTML = '<div class="region-line"><div class="label">বিতরণী অঞ্চল</div>'
-      + '<div class="region">নতুন সফর শুরু করুন</div></div>';
+      + '<div class="region">নতুন সফর শুরু করুন</div></div>' + placeButtonHtml();
     $('#homeFormWrap').innerHTML =
       '<button type="button" class="bigbtn green" id="homeNewVoucherBtn">নতুন ভাউচার শুরু করুন</button>';
     $('#homeNewVoucherBtn').addEventListener('click', function(){ openVoucherForm(null); });
     $('#latestEntryBox').innerHTML = '';
   }
+  if($('#homePlaceBtn')) $('#homePlaceBtn').addEventListener('click', openArea);
   renderPast();
 }
 function renderPast(){
@@ -1546,6 +1571,21 @@ function groupedNames(groups, area){
   if(i < 0 || !groups[i]) return [];
   return groups[i].split('|').filter(Boolean);
 }
+function areaThanas(area){
+  if(!area) return [];
+  var list = Array.isArray(area.thanas) ? area.thanas.filter(Boolean) : [];
+  if(area.thana && list.indexOf(area.thana) < 0) list.unshift(area.thana);
+  return list.filter(function(t,i){ return list.indexOf(t)===i; });
+}
+function primaryThana(area){ return areaThanas(area)[0] || ''; }
+function areaObjects(area){
+  return areaThanas(area).map(function(t){
+    return { division: area.division, district: area.district, thana: t };
+  });
+}
+function areaSummary(area){
+  return area ? (areaThanas(area).join(', ') + ', ' + area.district) : '';
+}
 function unionsFor(area){ return groupedNames(UNION_GROUPS, area); }
 function mapPlacesFor(area){ return groupedNames(PLACE_GROUPS, area); }
 function areaHierarchy(){
@@ -1581,7 +1621,7 @@ function savedPlacesFor(area){
   return out;
 }
 function areaRegionText(){
-  return state.area ? (state.area.thana + ', ' + state.area.district) : '';
+  return state.area ? areaSummary(state.area) : '';
 }
 var GENERIC_PLACES = ['অফিস','ঢাকা অফিস','বাসা','বাড়ি','মাদরাসা','মাদ্রাসা','হোটেল','বাজার','স্ট্যান্ড','মোড়','ঘাট','স্টেশন'];
 function isKnownPlace(place){
@@ -1595,8 +1635,10 @@ function isKnownPlace(place){
   }
   if((state.areaCache || []).some(function(r){ return norm(r.place)===np; })) return true;
   if(state.pendingPlaces.some(function(r){ return norm(r.place)===np; })) return true;
-  if(state.area && unionsFor(state.area).some(function(u){ return norm(u)===np; })) return true;
-  if(state.area && mapPlacesFor(state.area).some(function(u){ return norm(u)===np; })) return true;
+  if(state.area && areaObjects(state.area).some(function(a){
+    return unionsFor(a).some(function(u){ return norm(u)===np; })
+        || mapPlacesFor(a).some(function(u){ return norm(u)===np; });
+  })) return true;
   return false;
 }
 // A new place the worker writes by hand joins his thana's list at once
@@ -1607,7 +1649,7 @@ function rememberNewPlaces(from, to){
     place = String(place || '').trim().replace(/\s+/g,' ');
     if(!place || place.length < 2 || isKnownPlace(place)) return;
     var row = { division: state.area.division, district: state.area.district,
-                thana: state.area.thana, place: place };
+                thana: primaryThana(state.area), place: place };
     state.pendingPlaces.push(row);
     if(!Array.isArray(state.areaCache)) state.areaCache = [];
     state.areaCache.push(row);
@@ -1644,21 +1686,35 @@ function fillSelect(el, items, selected, placeholder){
     return '<option value="' + esc(x) + '"' + (x===selected ? ' selected' : '') + '>' + esc(x) + '</option>';
   }).join('');
 }
-function fillThanaSelect(el, div, dist, thanas, selected){
-  var city = cityThanasFor(div, dist).filter(function(t){ return thanas.indexOf(t) >= 0; });
-  function opt(t){
-    return '<option value="' + esc(t) + '"' + (t===selected ? ' selected' : '') + '>' + esc(t) + '</option>';
-  }
-  var html = '<option value="">' + esc(dist ? 'থানা বাছুন' : 'আগে জেলা বাছুন') + '</option>';
-  if(city.length){
-    var outside = thanas.filter(function(t){ return city.indexOf(t) < 0; });
-    html += '<optgroup label="মহানগর">' + city.map(opt).join('') + '</optgroup>';
-    if(outside.length) html += '<optgroup label="বাইরের অংশ">' + outside.map(opt).join('') + '</optgroup>';
+var areaDraftThanas = [];
+function renderThanaChips(div, dist, thanas){
+  var box = $('#areaThanaList');
+  if(!div || !dist){
+    box.innerHTML = '<div class="hint">' + (div ? 'আগে জেলা বাছুন।' : 'আগে বিভাগ ও জেলা বাছুন।') + '</div>';
   } else {
-    html += thanas.map(opt).join('');
+    var city = cityThanasFor(div, dist).filter(function(t){ return thanas.indexOf(t) >= 0; });
+    function chip(t){
+      var on = areaDraftThanas.indexOf(t) >= 0;
+      return '<button type="button" class="chip thana-chip' + (on ? ' on' : '') + '" data-thana="'
+        + esc(t) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+        + (on ? '✓ ' : '') + esc(t) + '</button>';
+    }
+    function group(label, list){
+      return list.length
+        ? (label ? '<div class="thana-group">' + esc(label) + '</div>' : '')
+          + '<div class="chips">' + list.map(chip).join('') + '</div>'
+        : '';
+    }
+    if(city.length){
+      var outside = thanas.filter(function(t){ return city.indexOf(t) < 0; });
+      box.innerHTML = group('মহানগর', city) + group('বাইরের অংশ', outside);
+    } else {
+      box.innerHTML = group('', thanas);
+    }
   }
-  el.innerHTML = html;
-  el.value = selected || '';
+  $('#areaThanaCount').textContent = areaDraftThanas.length
+    ? bn(areaDraftThanas.length) + 'টি থানা বাছা হয়েছে: ' + areaDraftThanas.join(', ')
+    : 'কোনো থানা বাছা হয়নি — থানার নামে চাপ দিয়ে বাছুন।';
 }
 function renderAreaForm(){
   var hier = areaHierarchy();
@@ -1671,41 +1727,48 @@ function renderAreaForm(){
   if(dists.indexOf(dist) < 0) dist = '';
   fillSelect($('#areaDistrict'), dists, dist, div ? 'জেলা বাছুন' : 'আগে বিভাগ বাছুন');
   var thanas = (div && dist) ? hier[div][dist] : [];
-  var thana = $('#areaThana').value || (div===cur.division && dist===cur.district ? cur.thana : '');
-  if(thanas.indexOf(thana) < 0) thana = '';
-  fillThanaSelect($('#areaThana'), div, dist, thanas, thana);
+  areaDraftThanas = areaDraftThanas.filter(function(t){ return thanas.indexOf(t) >= 0; });
+  renderThanaChips(div, dist, thanas);
   $('#areaSavedLine').textContent = state.area
-    ? 'সেভ করা এলাকা: ' + state.area.thana + ', ' + state.area.district + ', ' + state.area.division
+    ? 'সেভ করা এলাকা: ' + areaSummary(state.area) + ', ' + state.area.division
     : 'এখনো এলাকা বাছা হয়নি।';
 }
 function openArea(){
   $('#areaDivision').value = state.area ? state.area.division : '';
   $('#areaDistrict').value = state.area ? state.area.district : '';
-  $('#areaThana').value = state.area ? state.area.thana : '';
+  areaDraftThanas = areaThanas(state.area);
   renderAreaForm();
   showMsg('#areaMsg','');
   go('area');
   fetchAreas().then(function(ok){ if(ok && currentScreen==='area') renderAreaForm(); });
 }
+$('#areaThanaList').addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-thana]'); if(!b) return;
+  var t = b.dataset.thana;
+  var i = areaDraftThanas.indexOf(t);
+  if(i >= 0) areaDraftThanas.splice(i, 1); else areaDraftThanas.push(t);
+  renderAreaForm();
+});
 $('#areaDivision').addEventListener('change', function(){
-  $('#areaDistrict').value = ''; $('#areaThana').value = ''; renderAreaForm();
+  $('#areaDistrict').value = ''; areaDraftThanas = []; renderAreaForm();
 });
 $('#areaDistrict').addEventListener('change', function(){
-  $('#areaThana').value = ''; renderAreaForm();
+  areaDraftThanas = []; renderAreaForm();
 });
 $('#saveAreaBtn').addEventListener('click', function(){
-  var division = $('#areaDivision').value, district = $('#areaDistrict').value, thana = $('#areaThana').value;
-  if(!division || !district || !thana){
-    showMsg('#areaMsg','বিভাগ, জেলা আর থানা—তিনটাই বাছুন।'); return;
+  var division = $('#areaDivision').value, district = $('#areaDistrict').value;
+  if(!division || !district || !areaDraftThanas.length){
+    showMsg('#areaMsg','বিভাগ, জেলা আর অন্তত একটা থানা বাছুন।'); return;
   }
-  state.area = { division: division, district: district, thana: thana };
+  state.area = { division: division, district: district,
+                 thanas: areaDraftThanas.slice(), thana: areaDraftThanas[0] };
   persist(); renderAll(); renderAreaForm();
-  showMsg('#areaMsg','এলাকা সেভ হয়েছে: ' + thana + ', ' + district + ' ✓ এখন যাতায়াতের জায়গা লিখতে গেলে এই এলাকার জায়গাগুলো আসবে।', true);
-  toast('এলাকা সেভ হয়েছে: ' + thana);
+  showMsg('#areaMsg','এলাকা সেভ হয়েছে: ' + areaSummary(state.area) + ' ✓ এখন যাতায়াতের জায়গা লিখতে গেলে বাছা থানাগুলোর জায়গা আসবে।', true);
+  toast('এলাকা সেভ হয়েছে: ' + areaDraftThanas.join(', '));
 });
 $('#clearAreaBtn').addEventListener('click', function(){
-  state.area = null;
-  $('#areaDivision').value = ''; $('#areaDistrict').value = ''; $('#areaThana').value = '';
+  state.area = null; areaDraftThanas = [];
+  $('#areaDivision').value = ''; $('#areaDistrict').value = '';
   persist(); renderAll(); renderAreaForm();
   showMsg('#areaMsg','এলাকা মুছে ফেলা হয়েছে।', true);
 });
@@ -1729,20 +1792,28 @@ function placeMatches(query){
   recent.forEach(function(p){ tags[p] = 'আগে গেছেন'; });
   var areaList = [];
   if(state.area){
-    // শুধু নিজের থানা: এলাকা ট্যাবের জায়গা, ইউনিয়ন, ম্যাপের এলাকার নাম,
-    // থানার নাম। অন্য থানা/জেলা শহর সাজেশনে আসবে না (অনেক দূর)।
-    savedPlacesFor(state.area).forEach(function(p){
-      if(areaList.indexOf(p) < 0){ areaList.push(p); if(!tags[p]) tags[p] = 'আপনার এলাকা'; }
+    // শুধু বাছা থানাগুলো: এলাকা ট্যাবের জায়গা, থানার নাম, ইউনিয়ন,
+    // ম্যাপের এলাকার নাম। অন্য থানা/জেলা শহর সাজেশনে আসবে না।
+    var objs = areaObjects(state.area);
+    var multi = objs.length > 1;
+    var perThana = objs.map(function(a){
+      var list = [];
+      function add(p, tag){
+        if(list.indexOf(p) < 0){ list.push(p); if(!tags[p]) tags[p] = tag; }
+      }
+      savedPlacesFor(a).forEach(function(p){ add(p, multi ? 'আপনার এলাকা · ' + a.thana : 'আপনার এলাকা'); });
+      add(a.thana, 'আপনার থানা');
+      unionsFor(a).forEach(function(p){ add(p, multi ? 'ইউনিয়ন · ' + a.thana : 'ইউনিয়ন'); });
+      mapPlacesFor(a).forEach(function(p){ add(p, multi ? 'এলাকার নাম · ' + a.thana : 'এলাকার নাম'); });
+      return list;
     });
-    if(areaList.indexOf(state.area.thana) < 0){
-      areaList.push(state.area.thana); if(!tags[state.area.thana]) tags[state.area.thana] = 'আপনার থানা';
+    // থানা অনুযায়ী পালা করে সাজাই, যাতে খালি ঘরেও সব থানার জায়গা আসে।
+    var maxLen = Math.max.apply(null, perThana.map(function(l){ return l.length; }).concat([0]));
+    for(var i=0; i<maxLen; i++){
+      perThana.forEach(function(list){
+        if(list[i] && areaList.indexOf(list[i]) < 0) areaList.push(list[i]);
+      });
     }
-    unionsFor(state.area).forEach(function(p){
-      if(areaList.indexOf(p) < 0){ areaList.push(p); if(!tags[p]) tags[p] = 'ইউনিয়ন'; }
-    });
-    mapPlacesFor(state.area).forEach(function(p){
-      if(areaList.indexOf(p) < 0){ areaList.push(p); if(!tags[p]) tags[p] = 'এলাকার নাম'; }
-    });
   }
   var seen = {}, pool = [];
   recent.concat(areaList, state.area ? [] : PLACES).forEach(function(p){
