@@ -478,8 +478,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-21-cte-17';
-var CODE_EXPECTED_VERSION = '2026-12-21-cte-14';
+var APP_VERSION = '2026-12-22-cte-18';
+var CODE_EXPECTED_VERSION = '2026-12-22-cte-18';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য খাবার'];
@@ -523,7 +523,12 @@ function defaultState(){
            area:null, areaCache:null, pendingPlaces:[] };
 }
 function normIdentityName(name){
-  return String(name||'').trim().replace(/\s+/g,' ');
+  return String(name||'').normalize('NFC')
+    .replace(/\u09af\u09bc/g,'\u09df')
+    .replace(/\u09a1\u09bc/g,'\u09dc')
+    .replace(/\u09a2\u09bc/g,'\u09dd')
+    .replace(/[\u200b-\u200d\ufeff]/g,'')
+    .trim().replace(/\s+/g,' ');
 }
 function identityKey(name, phone){
   name = normIdentityName(name); phone = normPhone(phone);
@@ -1827,7 +1832,9 @@ attachSuggest($('#reportName'), $('#reportNameSuggest'), nameMatches);
 // আগের ভাউচার ও হিসাব ফিরে আসে (restoreIdentity)।
 function normPhone(p){
   var d = toEnDigits(p).replace(/\D/g,'');
-  if(d.indexOf('880')===0 && d.length===13) d = d.slice(2);
+  if(d.indexOf('00880')===0 && d.length===15) d = d.slice(5);
+  if(d.indexOf('880')===0 && d.length===13) d = d.slice(3);
+  if(/^1[3-9]\d{8}$/.test(d)) d = '0' + d; // হারানো সামনের ০ ফিরিয়ে আনা
   return d;
 }
 function validPhone(p){
@@ -1920,7 +1927,7 @@ function restoreIdentity(){
   });
 }
 $('#startBtn').addEventListener('click', function(){
-  var name = $('#nameInput').value.trim().replace(/\s+/g,' ');
+  var name = normIdentityName($('#nameInput').value);
   var phone = normPhone($('#phoneInput').value);
   if(!name){ showMsg('#nameMsg','আপনার নাম লিখুন।'); return; }
   if(name.length > 60){ showMsg('#nameMsg','নামটা অনেক বড় হয়ে গেছে। ছোট করে লিখুন।'); return; }
