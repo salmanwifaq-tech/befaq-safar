@@ -298,7 +298,7 @@ nav button.on{color:var(--green);font-weight:800}
     <section class="screen" data-screen="area">
       <div class="card">
         <div class="section" style="margin-top:0">এলাকা বাছুন</div>
-        <p class="hint" style="margin-top:0">যে এলাকায় সফর করছেন, একবার বেছে সেভ করে রাখুন। একই জেলার একাধিক থানাও বাছা যাবে। তারপর যাতায়াতের জায়গা লিখতে গেলে বাছা সব থানার ইউনিয়ন আর এলাকার নামগুলো নিজে থেকে আসবে। চাইলে হাতেও লিখতে পারবেন, বেছে নিয়ে বদলেও লিখতে পারবেন।</p>
+        <p class="hint" style="margin-top:0">যে এলাকায় সফর করছেন, একবার বেছে সেভ করে রাখুন। একই জেলার একাধিক থানাও বাছা যাবে। থানায় চাপ দিলেই সেভ হয়ে যাবে। তারপর যাতায়াতের জায়গার ঘরে চাপ দিলে বাছা সব থানার ইউনিয়ন আর এলাকার নামগুলো আসবে। হাতে লিখলে সারা দেশের তালিকা থেকেও খুঁজবে।</p>
         <div class="hint" id="areaSavedLine" style="font-weight:700;color:var(--green-dark)"></div>
         <label for="areaDivision">বিভাগ</label>
         <select id="areaDivision"></select>
@@ -363,7 +363,7 @@ nav button.on{color:var(--green);font-weight:800}
           <input id="toInput" autocomplete="off" placeholder="জায়গার নাম লিখুন">
           <div class="suggest-list" id="toSuggest"></div>
         </div>
-        <div class="hint">কয়েক অক্ষর লিখলেই আগের জায়গা ও জেলার নাম আসবে। তালিকায় না থাকলে নিজে লিখলেও চলবে।</div>
+        <div class="hint">ঘরে চাপ দিলেই বাছা থানার সব এলাকা আসবে। হাতে লিখলে সারা দেশের তালিকা থেকে খুঁজবে। তালিকায় না থাকলে নিজে লিখলেও চলবে।</div>
         <label for="vehicleSelect">যানবাহন</label>
         <select id="vehicleSelect"></select>
         <div id="otherVehicleWrap" style="display:none">
@@ -499,7 +499,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-20';
+var APP_VERSION = '2026-12-22-cte-21';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1688,10 +1688,7 @@ function isKnownPlace(place){
   }
   if((state.areaCache || []).some(function(r){ return norm(r.place)===np; })) return true;
   if(state.pendingPlaces.some(function(r){ return norm(r.place)===np; })) return true;
-  if(state.area && areaObjects(state.area).some(function(a){
-    return unionsFor(a).some(function(u){ return norm(u)===np; })
-        || mapPlacesFor(a).some(function(u){ return norm(u)===np; });
-  })) return true;
+  if(placeIndex().some(function(x){ return x.n===np; })) return true;
   return false;
 }
 // A new place the worker writes by hand joins his thana's list at once
@@ -1800,6 +1797,18 @@ $('#areaThanaList').addEventListener('click', function(ev){
   var t = b.dataset.thana;
   var i = areaDraftThanas.indexOf(t);
   if(i >= 0) areaDraftThanas.splice(i, 1); else areaDraftThanas.push(t);
+  // Md: থানা সিলেক্ট করলেই তার এলাকা সাজেস্ট আসবে — সেভ বাটনের
+  // অপেক্ষা না করে চাপ দেওয়ার সঙ্গে সঙ্গে সেভ হয়ে যায়।
+  var division = $('#areaDivision').value, district = $('#areaDistrict').value;
+  if(division && district && areaDraftThanas.length){
+    state.area = { division: division, district: district,
+                   thanas: areaDraftThanas.slice(), thana: areaDraftThanas[0] };
+    persist(); renderAll();
+    showMsg('#areaMsg','সেভ হয়েছে: ' + areaSummary(state.area) + ' ✓ এখন হোমে জায়গার ঘরে চাপ দিলেই এই থানার সব এলাকা আসবে।', true);
+  } else if(division && district && !areaDraftThanas.length){
+    state.area = null; persist(); renderAll();
+    showMsg('#areaMsg','কোনো থানা বাছা নেই।', true);
+  }
   renderAreaForm();
 });
 $('#areaDivision').addEventListener('change', function(){
@@ -1828,7 +1837,14 @@ $('#clearAreaBtn').addEventListener('click', function(){
 $('#areaBackBtn').addEventListener('click', function(){ renderHome(); go('home'); });
 
 // ---------- suggestions ----------
-function norm(s){ return String(s||'').trim().toLowerCase().replace(/য়/g,'য়').replace(/\s+/g,''); }
+function norm(s){
+  return String(s||'').normalize('NFC').trim().toLowerCase()
+    .replace(/\u09df/g,'\u09af\u09bc')
+    .replace(/\u09dc/g,'\u09a1\u09bc')
+    .replace(/\u09dd/g,'\u09a2\u09bc')
+    .replace(/[\u200b-\u200d\ufeff]/g,'')
+    .replace(/\s+/g,'');
+}
 function recentPlaces(){
   var seen = {}, out = [];
   sortEntries(myEntries(state.name)).reverse().forEach(function(e){
@@ -1838,59 +1854,131 @@ function recentPlaces(){
   });
   return out;
 }
-function placeMatches(query){
+// সারা দেশের জায়গার তালিকা একবার তৈরি করে রাখা হয়: সব থানা,
+// ৪,৫৩৮ ইউনিয়ন আর ম্যাপের এলাকার নাম। হাতে লিখলে এখান থেকে খোঁজে।
+var PLACE_INDEX = null;
+function placeIndex(){
+  if(PLACE_INDEX) return PLACE_INDEX;
+  var out = [];
+  THANA_ORDER.forEach(function(key, i){
+    var parts = key.split('|');
+    var div = parts[0], dist = parts[1], thana = parts[2];
+    function push(name, kind){
+      if(name) out.push({ name:name, n:norm(name), kind:kind,
+                          division:div, district:dist, thana:thana });
+    }
+    push(thana, 'থানা');
+    (UNION_GROUPS[i] ? UNION_GROUPS[i].split('|') : []).forEach(function(u){ push(u, 'ইউনিয়ন'); });
+    (PLACE_GROUPS[i] ? PLACE_GROUPS[i].split('|') : []).forEach(function(u){ push(u, 'এলাকার নাম'); });
+  });
+  PLACE_INDEX = out;
+  return out;
+}
+function selectedAreaItems(){
+  // বাছা থানাগুলোর সব এলাকা: ইউনিয়ন, ম্যাপের নাম, নিজের যোগ করা
+  // জায়গা আর থানার নাম। কোনো থানায় তালিকা না থাকলেও থানার নাম
+  // আর নিজের জায়গা আসবেই — খালি তালিকা কখনো নয়।
+  if(!state.area) return [];
+  var objs = areaObjects(state.area);
+  var multi = objs.length > 1;
+  var perThana = objs.map(function(a){
+    var list = [], seen = {};
+    function add(p, tag){
+      var k = norm(p);
+      if(p && !seen[k]){ seen[k]=1; list.push({name:p, tag:tag}); }
+    }
+    unionsFor(a).forEach(function(p){ add(p, multi ? 'ইউনিয়ন · ' + a.thana : 'ইউনিয়ন'); });
+    mapPlacesFor(a).forEach(function(p){ add(p, multi ? 'এলাকার নাম · ' + a.thana : 'এলাকার নাম'); });
+    savedPlacesFor(a).forEach(function(p){
+      if(norm(p) !== norm(a.thana)) add(p, multi ? 'আপনার এলাকা · ' + a.thana : 'আপনার এলাকা');
+    });
+    add(a.thana, 'আপনার থানা');
+    return list;
+  });
+  var out = [], seenOut = {};
+  var maxLen = Math.max.apply(null, perThana.map(function(l){ return l.length; }).concat([0]));
+  for(var i=0; i<maxLen; i++){
+    perThana.forEach(function(list){
+      if(list[i] && !seenOut[norm(list[i].name) + '|' + list[i].tag]){
+        seenOut[norm(list[i].name) + '|' + list[i].tag] = 1;
+        out.push(list[i]);
+      }
+    });
+  }
+  return out;
+}
+function placeMatches(query, onFocus){
   var q = norm(query);
   var recent = recentPlaces();
-  var tags = {};
-  recent.forEach(function(p){ tags[p] = 'আগে গেছেন'; });
-  var areaList = [];
-  if(state.area){
-    // শুধু বাছা থানাগুলো: এলাকা ট্যাবের জায়গা, থানার নাম, ইউনিয়ন,
-    // ম্যাপের এলাকার নাম। অন্য থানা/জেলা শহর সাজেশনে আসবে না।
-    var objs = areaObjects(state.area);
-    var multi = objs.length > 1;
-    var perThana = objs.map(function(a){
-      var list = [];
-      function add(p, tag){
-        if(list.indexOf(p) < 0){ list.push(p); if(!tags[p]) tags[p] = tag; }
-      }
-      savedPlacesFor(a).forEach(function(p){ add(p, multi ? 'আপনার এলাকা · ' + a.thana : 'আপনার এলাকা'); });
-      add(a.thana, 'আপনার থানা');
-      unionsFor(a).forEach(function(p){ add(p, multi ? 'ইউনিয়ন · ' + a.thana : 'ইউনিয়ন'); });
-      mapPlacesFor(a).forEach(function(p){ add(p, multi ? 'এলাকার নাম · ' + a.thana : 'এলাকার নাম'); });
-      return list;
+  var areaItems = selectedAreaItems();
+  // ঘরে চাপ দিলে (খালি ঘর, বা আগের জায়গা বসানো থাকলে) বাছা
+  // থানার সব এলাকা স্ক্রল করে দেখা যাবে — আগের মতো মাত্র ১২টা নয়,
+  // আর বসানো নামের সঙ্গে মিলিয়ে খুঁজে খালি তালিকা আসবে না।
+  var exactKnown = q && (recent.some(function(p){ return norm(p)===q; })
+    || areaItems.some(function(x){ return norm(x.name)===q; })
+    || GENERIC_PLACES.some(function(g){ return norm(g)===q; }));
+  if(!q || (onFocus && exactKnown)){
+    var out = areaItems.slice();
+    var seen = {};
+    out.forEach(function(x){ seen[norm(x.name)] = 1; });
+    recent.forEach(function(p){
+      if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:'আগে গেছেন'}); }
     });
-    // থানা অনুযায়ী পালা করে সাজাই, যাতে খালি ঘরেও সব থানার জায়গা আসে।
-    var maxLen = Math.max.apply(null, perThana.map(function(l){ return l.length; }).concat([0]));
-    for(var i=0; i<maxLen; i++){
-      perThana.forEach(function(list){
-        if(list[i] && areaList.indexOf(list[i]) < 0) areaList.push(list[i]);
+    if(!state.area){
+      PLACES.forEach(function(p){
+        if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:''}); }
       });
     }
+    return out;
   }
-  var seen = {}, pool = [];
-  recent.concat(areaList, state.area ? [] : PLACES).forEach(function(p){
-    var k = norm(p);
-    if(p && !seen[k]){ seen[k] = 1; pool.push(p); }
+  // হাতে লিখলে পুরো ডাটাবেজ থেকে খোঁজে: বাছা থানার মিল আগে,
+  // তারপর আগের জায়গা, তারপর সারা দেশের ইউনিয়ন/এলাকা/থানা ও
+  // নিজের যোগ করা জায়গা — ট্যাগে থানা, জেলা থাকবে।
+  var selKeys = {};
+  if(state.area) areaObjects(state.area).forEach(function(a){
+    selKeys[a.division+'|'+a.district+'|'+a.thana] = 1;
   });
-  if(!q){
-    // খালি ঘরে এলাকার জায়গাগুলো আগে দেখাই, তারপর আগের জায়গা।
-    var first = areaList.slice(0, 12);
-    pool.forEach(function(p){
-      if(first.length < 12 && first.indexOf(p) < 0) first.push(p);
-    });
-    return first.map(function(p){ return {name:p, tag: tags[p] || ''}; });
+  var buckets = [[],[],[],[],[],[]]; // বাছা শুরু, বাছা ভিতরে, আগে, দেশ শুরু, দেশ ভিতরে, নিজের যোগ
+  var seenKey = {};
+  function offer(name, tag, bucket){
+    var k = norm(name) + '|' + tag;
+    if(seenKey[k]) return;
+    seenKey[k] = 1;
+    buckets[bucket].push({name:name, tag:tag});
   }
+  areaItems.forEach(function(x){
+    var n = norm(x.name);
+    if(n.indexOf(q)===0) offer(x.name, x.tag, 0);
+    else if(n.indexOf(q)>0) offer(x.name, x.tag, 1);
+  });
+  recent.forEach(function(p){
+    if(norm(p).indexOf(q)>=0 && !areaItems.some(function(x){ return norm(x.name)===norm(p); }))
+      offer(p, 'আগে গেছেন', 2);
+  });
+  placeIndex().forEach(function(x){
+    if(selKeys[x.division+'|'+x.district+'|'+x.thana]) return; // বাছা থানা ওপরে এসেছে
+    var at = x.n.indexOf(q);
+    if(at < 0) return;
+    var tag = x.kind==='থানা'
+      ? 'থানা · ' + x.district
+      : x.kind + ' · ' + x.thana + ', ' + x.district;
+    offer(x.name, tag, at===0 ? 3 : 4);
+  });
+  (state.areaCache || []).forEach(function(r){
+    if(!r.place || norm(r.place).indexOf(q)<0) return;
+    if(selKeys[r.division+'|'+r.district+'|'+r.thana]) return;
+    if(norm(r.place)===norm(r.thana)) return; // থানার নাম ওপরে আছে
+    offer(r.place, 'আপনার এলাকা · ' + r.thana + ', ' + r.district, 5);
+  });
+  PLACES.forEach(function(p){
+    if(norm(p).indexOf(q)>=0) offer(p, '', 5);
+  });
   var aliasHit = ALIASES[q.replace(/[^a-z]/g,'')];
-  var starts = [], contains = [];
-  pool.forEach(function(p){
-    var np = norm(p);
-    if(np.indexOf(q)===0) starts.push(p);
-    else if(np.indexOf(q)>0) contains.push(p);
-  });
-  var out = starts.concat(contains);
-  if(aliasHit && out.indexOf(aliasHit)<0) out.unshift(aliasHit);
-  return out.slice(0,10).map(function(p){ return {name:p, tag: tags[p] || ''}; });
+  var result = [];
+  buckets.forEach(function(b){ result = result.concat(b); });
+  if(aliasHit && !result.some(function(x){ return x.name===aliasHit; }))
+    result.unshift({name:aliasHit, tag:''});
+  return result.slice(0, 40);
 }
 function regionMatches(query){
   var q = norm(query);
@@ -1902,14 +1990,15 @@ function regionMatches(query){
 }
 function attachSuggest(input, listEl, getItems){
   var suppressUntil = 0;
-  function render(){
+  function render(onFocus){
     if(Date.now() < suppressUntil){ listEl.classList.remove('show'); return; }
-    var items = getItems(input.value);
+    var items = getItems(input.value, onFocus === true);
     if(!items.length){ listEl.classList.remove('show'); listEl.innerHTML=''; return; }
     listEl.innerHTML = items.map(function(it){
       return '<button type="button" data-val="'+esc(it.name)+'">'+esc(it.name)
         + (it.tag ? '<span class="tag">'+esc(it.tag)+'</span>' : '') + '</button>';
     }).join('');
+    $$('.suggest-list').forEach(function(el){ if(el!==listEl) el.classList.remove('show'); });
     listEl.classList.add('show');
     $$('button', listEl).forEach(function(b){
       b.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
@@ -1924,9 +2013,9 @@ function attachSuggest(input, listEl, getItems){
       });
     });
   }
-  input.addEventListener('focus', render);
-  input.addEventListener('click', render);
-  input.addEventListener('input', render);
+  input.addEventListener('focus', function(){ render(true); });
+  input.addEventListener('click', function(){ render(true); });
+  input.addEventListener('input', function(){ render(false); });
   input.addEventListener('blur', function(){ setTimeout(function(){ listEl.classList.remove('show'); }, 180); });
 }
 function nameMatches(query){
