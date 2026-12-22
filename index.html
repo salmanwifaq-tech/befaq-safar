@@ -152,6 +152,14 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(23,
 .reorder-row.dragging{z-index:20;box-shadow:0 14px 30px rgba(34,48,42,.25)}
 .reorder-row.dragging .entry{border-color:var(--green)}
 body.reordering{overscroll-behavior:none}
+.vehicle-row{display:flex;gap:8px;align-items:stretch;margin-bottom:9px;position:relative}
+.vehicle-row .vname{flex:1;min-width:0;display:flex;align-items:center;background:#fff;border:1px solid var(--border);border-radius:16px;padding:10px 14px;font-weight:800;overflow-wrap:anywhere}
+.vehicle-row.dragging{z-index:20;box-shadow:0 14px 30px rgba(34,48,42,.25)}
+.vehicle-row.dragging .vname{border-color:var(--green)}
+.vehicle-row .chip{align-self:center;padding:9px 10px}
+.vehicle-row .drag-handle{flex-basis:44px}
+.vehicle-row .move-btns{flex-direction:row;flex:0 0 auto}
+.vehicle-row .move-btn{flex:0 0 40px;min-height:48px}
 .save{margin-top:20px}
 .msg{display:none;border-radius:13px;padding:11px 13px;margin-top:12px;font-size:14.5px;line-height:1.5;background:var(--danger-soft);color:var(--danger)}
 .msg.show{display:block}
@@ -363,7 +371,7 @@ nav button.on{color:var(--green);font-weight:800}
     <section class="screen" data-screen="vehicles">
       <div class="card">
         <div class="section" style="margin-top:0">যানবাহন সাজান</div>
-        <p class="hint" style="margin-top:0">ড্রপডাউনে কোন যানবাহন থাকবে, এখান থেকে যোগ বা বাদ দিন। বাদ দিলে আগের হিসাব বদলাবে না।</p>
+        <p class="hint" style="margin-top:0">ড্রপডাউনে কোন যানবাহন কোন ক্রমে থাকবে, এখান থেকে ঠিক করুন। ≡ ধরে উপর-নিচ করুন (অথবা ↑ ↓ চাপুন) — ড্রপডাউনেও সেই ক্রমেই আসবে। যোগ বা বাদও দেওয়া যাবে; বাদ দিলে আগের হিসাব বদলাবে না।</p>
         <div id="vehicleListBox"></div>
         <label for="newVehicleInput">নতুন যানবাহন যোগ করুন</label>
         <input id="newVehicleInput" autocomplete="off" placeholder="যেমন: নৌকা">
@@ -595,7 +603,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-29';
+var APP_VERSION = '2026-12-22-cte-30';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1223,12 +1231,8 @@ function entryHtml(e, clickable, deletable, reorder){
         + (e.type==='travel' ? ' • ' + e.vehicle
            : e.type==='other' ? ' • আনুষাঙ্গিক খরচ' : ''))+'</div></span>'
       + '<span class="money">'+money(e.amount)+'</span>';
-    // Md: শুধু খাবার আর আনুষাঙ্গিক খরচ উপর-নিচ করা যাবে — যাতায়াতের
-    // হিসাব জায়গাতেই থাকবে, তার কোনো হাতল নেই।
-    if(e.type==='travel'){
-      return '<div class="entry-row reorder-row fixed-row" data-reorder-id="'+esc(e.id)+'">'
-        + '<div class="entry">'+rinner+'</div></div>';
-    }
+    // Md (cte-30): যেকোনো হিসাবই উপর-নিচ করা যাবে — যাতায়াত, খাবার,
+    // আনুষাঙ্গিক সব। সবার পাশেই হাতল আর ↑ ↓।
     return '<div class="entry-row reorder-row" data-reorder-id="'+esc(e.id)+'">'
       + '<button type="button" class="drag-handle" data-drag-handle="'+esc(e.id)+'" aria-label="ধরে উপর-নিচ করুন">≡</button>'
       + '<div class="entry">'+rinner+'</div>'
@@ -1325,10 +1329,6 @@ function applyReorder(voucherId, orderedIds){
   if(!orderedIds.every(function(id){ return byId[id]; })) return false;
   var violationsBefore = foodOrderViolations(voucherId).map(function(v){
     return v.date + '|' + v.before + '|' + v.after; });
-  var travelBefore = sortEntries(list).filter(function(e){ return e.type==='travel'; })
-    .map(function(e){ return e.id; }).join(',');
-  var travelAfter = orderedIds.filter(function(id){ return byId[id].type==='travel'; }).join(',');
-  if(travelBefore !== travelAfter) return false; // যাতায়াতের ক্রম বদলানো যাবে না
   var now = new Date().toISOString(), changed = 0;
   orderedIds.forEach(function(id, i){
     var e = byId[id];
@@ -1889,10 +1889,31 @@ function finishVoucher(id){
 }
 
 // ---------- vehicle manager ----------
+// যানবাহনের তালিকাও সব হিসাবের মতো ≡ ধরে উপর-নিচ করা যায় (cte-30);
+// সাজানো ক্রমই ড্রপডাউনে আসে (হোম/মাঝখানে যোগ/বদল — সব জায়গায়)।
+function saveVehicleOrder(names){
+  state.vehicles = names.filter(function(v){ return v && v!=='অন্যান্য'; });
+  homeFormFor = '';
+  persist(); renderAll(); renderVehicleManager();
+}
+function moveVehicleBy(name, delta){
+  var list = vehicleList().filter(function(v){ return v!=='অন্যান্য'; });
+  var i = list.indexOf(name), j = i + delta;
+  if(i < 0 || j < 0 || j >= list.length) return;
+  var t = list[i]; list[i] = list[j]; list[j] = t;
+  saveVehicleOrder(list);
+  showMsg('#vehicleMsg','“' + name + '” ' + (delta < 0 ? 'উপরে' : 'নিচে') + ' গেছে — ড্রপডাউনেও এই ক্রমেই আসবে ✓', true);
+}
 function renderVehicleManager(){
   var list = vehicleList().filter(function(v){ return v!=='অন্যান্য'; });
   $('#vehicleListBox').innerHTML = list.map(function(v){
-    return '<div class="row"><b>' + esc(v) + '</b>'
+    return '<div class="vehicle-row" data-vehicle-row="' + esc(v) + '">'
+      + '<button type="button" class="drag-handle" data-vehicle-drag="' + esc(v) + '" aria-label="ধরে উপর-নিচ করুন">≡</button>'
+      + '<div class="vname">' + esc(v) + '</div>'
+      + '<span class="move-btns">'
+      + '<button type="button" class="move-btn" data-vehicle-up="' + esc(v) + '" aria-label="উপরে নিন">↑</button>'
+      + '<button type="button" class="move-btn" data-vehicle-down="' + esc(v) + '" aria-label="নিচে নিন">↓</button>'
+      + '</span>'
       + '<button type="button" class="chip" data-remove-vehicle="' + esc(v) + '">বাদ দিন</button></div>';
   }).join('');
   $$('#vehicleListBox [data-remove-vehicle]').forEach(function(btn){
@@ -1903,6 +1924,83 @@ function renderVehicleManager(){
       homeFormFor = '';
       persist(); renderAll(); renderVehicleManager();
       showMsg('#vehicleMsg','“' + name + '” তালিকা থেকে বাদ গেছে। আগের হিসাব আগের মতোই আছে।', true);
+    });
+  });
+  $$('#vehicleListBox [data-vehicle-up]').forEach(function(btn){
+    btn.addEventListener('click', function(){ moveVehicleBy(btn.dataset.vehicleUp, -1); });
+  });
+  $$('#vehicleListBox [data-vehicle-down]').forEach(function(btn){
+    btn.addEventListener('click', function(){ moveVehicleBy(btn.dataset.vehicleDown, 1); });
+  });
+  $$('#vehicleListBox [data-vehicle-drag]').forEach(function(handle){
+    handle.addEventListener('pointerdown', function(ev){
+      ev.preventDefault();
+      var row = handle.closest('.vehicle-row');
+      var rows = $$('#vehicleListBox .vehicle-row');
+      if(!row || rows.length < 2) return;
+      var startIndex = rows.indexOf(row);
+      var rects = rows.map(function(r){
+        var rc = r.getBoundingClientRect();
+        return { top: rc.top + window.scrollY, height: rc.height };
+      });
+      var grabOffset = ev.clientY - row.getBoundingClientRect().top;
+      var targetIndex = startIndex, lastClientY = ev.clientY, scrollTimer = null;
+      reorderDragging = true;
+      document.body.classList.add('reordering');
+      row.classList.add('dragging');
+      try{ handle.setPointerCapture(ev.pointerId); }catch(e){}
+      function update(clientY){
+        lastClientY = clientY;
+        var curTop = clientY + window.scrollY - grabOffset;
+        var center = curTop + rects[startIndex].height / 2;
+        var t = 0;
+        rects.forEach(function(rc, i){
+          if(i !== startIndex && rc.top + rc.height / 2 < center) t++;
+        });
+        targetIndex = t;
+        var shift = rects[startIndex].height + 9;
+        rows.forEach(function(r, i){
+          if(i === startIndex){
+            r.style.transform = 'translateY(' + (curTop - rects[startIndex].top) + 'px)';
+          } else if(startIndex < targetIndex && i > startIndex && i <= targetIndex){
+            r.style.transform = 'translateY(' + (-shift) + 'px)';
+          } else if(startIndex > targetIndex && i < startIndex && i >= targetIndex){
+            r.style.transform = 'translateY(' + shift + 'px)';
+          } else {
+            r.style.transform = '';
+          }
+        });
+      }
+      function autoScroll(){
+        if(lastClientY < 90) window.scrollBy(0, -14);
+        else if(lastClientY > window.innerHeight - 90) window.scrollBy(0, 14);
+        else return;
+        update(lastClientY);
+      }
+      scrollTimer = setInterval(autoScroll, 16);
+      function onMove(e2){ e2.preventDefault(); update(e2.clientY); }
+      function finish(){
+        clearInterval(scrollTimer);
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', finish);
+        handle.removeEventListener('pointercancel', finish);
+        reorderDragging = false;
+        document.body.classList.remove('reordering');
+        if(targetIndex === startIndex){
+          rows.forEach(function(r){ r.style.transform = ''; });
+          row.classList.remove('dragging');
+          return;
+        }
+        var names = rows.map(function(r){ return r.dataset.vehicleRow; });
+        var moved = names.splice(startIndex, 1)[0];
+        names.splice(targetIndex, 0, moved);
+        saveVehicleOrder(names);
+        showMsg('#vehicleMsg','ক্রম বদলে গেছে — ড্রপডাউনেও এই ক্রমেই আসবে ✓', true);
+      }
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', finish);
+      handle.addEventListener('pointercancel', finish);
+      update(ev.clientY);
     });
   });
 }
@@ -2107,7 +2205,7 @@ function openVoucherView(id){
         : '')
     + '</div>'
     + (reorderMode
-        ? '<p class="hint" style="margin:0 2px 10px">শুধু খাবার আর আনুষাঙ্গিক খরচ ≡ ধরে উপর-নিচ করা যাবে, যাতায়াতের হিসাব জায়গাতেই থাকবে। এখানে যেভাবে থাকবে ফাইনাল PDF-এও সেভাবেই হবে। শেষ হলে “হয়ে গেছে” চাপুন।</p>'
+        ? '<p class="hint" style="margin:0 2px 10px">যেকোনো হিসাব ≡ ধরে উপর-নিচ করা যাবে — যাতায়াত, খাবার, আনুষাঙ্গিক সব। এখানে যেভাবে থাকবে ফাইনাল PDF-এও সেভাবেই হবে। শেষ হলে “হয়ে গেছে” চাপুন।</p>'
         : (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন। মাঝখানে “＋ তারিখ বসান” চেপে কোথা থেকে কোথা পর্যন্ত বেছে দিলে শুধু ওই হিসাবগুলো ওই তারিখের হবে। ক্রম বদলাতে “সাজান” চাপুন।</p>' : ''))
     + (reorderMode
         ? groupedEntriesHtml(list, false, false, false, false, true)
