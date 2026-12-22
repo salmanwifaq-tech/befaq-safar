@@ -70,9 +70,10 @@ button.money-box{cursor:pointer}
 .money-box.over .mvalue{color:var(--danger)}
 .money-box.set-advance{border-style:dashed;border-color:#b9d2c4;background:#eef6f0;flex:1.7 1 0}
 .money-box.set-advance .mvalue{font-size:15px;color:var(--green-dark);font-weight:800;white-space:normal;line-height:1.35}
-.adv-all{display:flex;gap:8px;align-items:flex-end}
-.adv-all .grow{flex:1 1 0;min-width:0}
-.adv-all button{flex:0 0 auto;min-height:48px}
+.adv-all{display:flex;gap:8px;align-items:stretch}
+.adv-all input{flex:1 1 auto;min-width:0;width:auto}
+.adv-all button{flex:0 0 96px;width:auto;min-height:48px}
+.adv-label{white-space:nowrap}
 .thana-group{font-size:13.5px;font-weight:800;color:var(--muted);margin:12px 0 7px}
 .thana-chip{padding:8px 13px;font-size:15px;min-height:42px;max-width:100%;overflow-wrap:anywhere}
 #areaThanaCount{font-weight:700;color:var(--green-dark)}
@@ -561,7 +562,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-26';
+var APP_VERSION = '2026-12-22-cte-27';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1349,24 +1350,29 @@ function vehicleOptionsHtml(selected){
     return '<option value="' + esc(v) + '"' + (v===selected ? ' selected' : '') + '>' + esc(v) + '</option>';
   }).join('');
 }
-function foodOptionsHtml(selected, voucherId, date, excludeId){
+function foodOptionsHtml(selected){
+  // সব খাবার সবসময় স্বাভাবিকভাবে বাছা যাবে — কোনো ✓/দেওয়া হয়েছে চিহ্ন নয়।
+  // একই খাবার আবার বাছলে লাল বার্তা আসবে: "<খাবার> কয়বার খাবেন?"
   return FOOD_TYPES.map(function(v){
-    var taken = voucherId && date && foodTaken(voucherId, date, v, excludeId || null);
-    return '<option value="' + esc(v) + '"' + (v===selected ? ' selected' : '')
-      + (taken ? ' disabled' : '') + '>' + esc(v) + (taken ? ' ✓ দেওয়া হয়েছে' : '') + '</option>';
+    return '<option value="' + esc(v) + '"' + (v===selected ? ' selected' : '') + '>' + esc(v) + '</option>';
   }).join('');
+}
+function warnIfFoodTaken(msgSel, voucherId, date, foodType, excludeId){
+  if(voucherId && foodTaken(voucherId, date, foodType, excludeId || null)){
+    showMsg(msgSel, foodDupMsg(date, foodType));
+    return true;
+  }
+  showMsg(msgSel, '');
+  return false;
 }
 function refreshHomeFoodOptions(){
   var sel = $('#homeFoodType'); if(!sel) return;
   var v = currentVoucher(); if(!v) return;
-  var cur = sel.value;
-  var next = (cur==='অন্যান্য' || !foodTaken(v.id, todayStr(), cur, null))
-    ? cur : defaultFoodType(v.id, todayStr());
-  sel.innerHTML = foodOptionsHtml(next, v.id, todayStr(), null);
-  sel.value = next;
+  var cur = sel.value || defaultFoodType(v.id, todayStr());
+  sel.innerHTML = foodOptionsHtml(cur);
+  sel.value = cur;
   var wrap = $('#homeOtherWrap');
-  if(wrap) wrap.style.display = next==='অন্যান্য' ? 'block' : 'none';
-  if(next !== cur) fillFoodAmount($('#homeFoodAmount'), next);
+  if(wrap) wrap.style.display = cur==='অন্যান্য' ? 'block' : 'none';
 }
 function foodAmountFor(type){ return FOOD_AMOUNTS[type] || 0; }
 function fillFoodAmount(input, type){
@@ -1398,7 +1404,7 @@ function buildHomeForm(v){
     + '</div>'
     + '<div id="homeFoodFields" style="display:' + (homeMode==='food'?'block':'none') + '">'
     + '<div class="grid-veh"><div><label for="homeFoodType" style="margin-top:0">কোন খাবার / অন্যান্য</label>'
-    + '<select id="homeFoodType">' + foodOptionsHtml(defaultFoodType(v.id, todayStr()), v.id, todayStr(), null) + '</select></div>'
+    + '<select id="homeFoodType">' + foodOptionsHtml(defaultFoodType(v.id, todayStr())) + '</select></div>'
     + '<div><label for="homeFoodAmount" style="margin-top:0">খরচ (টাকা)</label>'
     + '<input id="homeFoodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খরচ লিখুন" value="' + bn(foodAmountFor(defaultFoodType(v.id, todayStr()))) + '"></div></div>'
     + '<div id="homeOtherWrap" style="display:none"><label for="homeOtherHead">খরচের খাত</label>'
@@ -1422,6 +1428,8 @@ function buildHomeForm(v){
   $('#homeFoodType').addEventListener('change', function(){
     fillFoodAmount($('#homeFoodAmount'), this.value);
     $('#homeOtherWrap').style.display = this.value==='অন্যান্য' ? 'block' : 'none';
+    var vv = currentVoucher();
+    warnIfFoodTaken('#homeMsg', vv ? vv.id : null, todayStr(), this.value, null);
     if(this.value==='অন্যান্য') $('#homeOtherHead').focus();
   });
   $('#homeAddBtn').addEventListener('click', saveHomeEntry);
@@ -1780,10 +1788,11 @@ function openVoucherView(id){
   var html = '';
   {
     var advNow = voucherAdvance(v);
-    html += '<div class="card"><div class="adv-all"><div class="grow">'
-      + '<label for="advAllInput" style="margin-top:0">অফিস থেকে পাওয়া টাকা</label>'
+    html += '<div class="card">'
+      + '<label for="advAllInput" class="adv-label" style="margin-top:0">অফিস থেকে পাওয়া টাকা</label>'
+      + '<div class="adv-all">'
       + '<input id="advAllInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="যেমন: ৫০০০" value="'
-      + (advNow === null ? '' : bn(advNow)) + '"></div>'
+      + (advNow === null ? '' : bn(advNow)) + '">'
       + '<button type="button" class="bigbtn green" id="advAllSaveBtn">সেভ</button></div>'
       + '<div class="hint">এখানে বসালে হোমে পাওয়া · মোট ব্যয় · বাকি দেখাবে। ফাঁকা করে বসালে মুছে যাবে।</div></div>';
   }
@@ -2278,27 +2287,20 @@ $('#startBtn').addEventListener('click', function(){
 var editingId = null;
 var selectedVehicle = 'রিকশা';
 var selectedFood = 'দুপুরের খাবার';
-function renderChips(el, items, selected, food, disabledMap){
+function renderChips(el, items, selected, food){
   el.innerHTML = items.map(function(it){
-    var dis = disabledMap && disabledMap[it];
-    return '<button type="button" class="chip'+(food?' food':'')+(it===selected?' on':'')+'" data-val="'+esc(it)+'"'
-      + (dis ? ' disabled' : '') + '>'+esc(it)+(dis ? ' ✓' : '')+'</button>';
+    return '<button type="button" class="chip'+(food?' food':'')+(it===selected?' on':'')+'" data-val="'+esc(it)+'">'+esc(it)+'</button>';
   }).join('');
 }
-function takenFoodMap(voucherId, date, excludeId){
-  var map = {};
-  FIXED_FOODS.forEach(function(f){
-    if(foodTaken(voucherId, date, f, excludeId || null)) map[f] = 1;
-  });
-  return map;
-}
 function refreshFoodChips(){
+  renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
+  $('#foodOtherWrap').style.display = selectedFood==='অন্যান্য' ? 'block' : 'none';
+}
+function warnSelectedFoodTaken(){
   var old = editingId ? ownEntry(editingId) : null;
   var v = old ? voucherById(old.voucherId) : currentVoucher();
   var date = $('#foodDate').value || todayStr();
-  renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true,
-    v ? takenFoodMap(v.id, date, editingId) : {});
-  $('#foodOtherWrap').style.display = selectedFood==='অন্যান্য' ? 'block' : 'none';
+  return warnIfFoodTaken('#foodMsg', v ? v.id : null, date, selectedFood, editingId);
 }
 function bindChips(el, onPick){
   el.addEventListener('click', function(ev){
@@ -2314,9 +2316,13 @@ bindChips($('#foodChips'), function(v){
   selectedFood = v;
   refreshFoodChips();
   fillFoodAmount($('#foodAmount'), selectedFood);
+  warnSelectedFoodTaken();
   if(v==='অন্যান্য') $('#foodOtherHead').focus();
 });
-$('#foodDate').addEventListener('change', refreshFoodChips);
+$('#foodDate').addEventListener('change', function(){
+  refreshFoodChips();
+  warnSelectedFoodTaken();
+});
 function requireVoucher(){
   if(currentVoucher()) return true;
   toast('আগে ভাউচার শুরু করুন');
@@ -2507,7 +2513,7 @@ function openInsert(afterId){
   $('#insOtherVehicle').value = '';
   $('#insFare').value = '';
   var insFoodDefault = defaultFoodType(v.id, insertDate);
-  $('#insFoodType').innerHTML = foodOptionsHtml(insFoodDefault, v.id, insertDate, null);
+  $('#insFoodType').innerHTML = foodOptionsHtml(insFoodDefault);
   $('#insFoodType').value = insFoodDefault;
   fillFoodAmount($('#insFoodAmount'), insFoodDefault);
   $('#insOtherHead').value = '';
@@ -2527,6 +2533,8 @@ $('#insVehicle').addEventListener('change', function(){
 $('#insFoodType').addEventListener('change', function(){
   fillFoodAmount($('#insFoodAmount'), this.value);
   $('#insOtherWrap').style.display = this.value==='অন্যান্য' ? 'block' : 'none';
+  var vv = currentVoucher();
+  warnIfFoodTaken('#insertMsg', vv ? vv.id : null, insertDate || todayStr(), this.value, null);
   if(this.value==='অন্যান্য') $('#insOtherHead').focus();
 });
 attachSuggest($('#insFrom'), $('#insFromSuggest'), placeMatches);
