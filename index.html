@@ -59,16 +59,20 @@ header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1;min-width
 /* Md: যেকোনো জায়গা থেকে এক ক্লিকে প্রথম পৃষ্ঠা — হোম ছাড়া সব পর্দায় ছোট হোম বাটন */
 .home-btn{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:0 0 auto;min-height:40px}
 .home-btn:active{background:rgba(255,255,255,.18)}
-/* অফিস থেকে পাওয়া · মোট ব্যয় · বাকি — ছোট তিন ঘর */
-.money-row{display:flex;gap:8px;padding:4px 2px 14px}
-.money-box{flex:1 1 0;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:9px 4px;text-align:center;font:inherit;color:var(--ink);min-height:64px}
+/* পাওয়া · মোট ব্যয় · বাকি — তিন ঘর, প্রতিটা ঠিক দুই লাইন, মাঝখানে (Md cte-24)।
+   হোমে শুধু দেখা যাবে (read-only); পাওয়া টাকা বসাতে হয় সব হিসাব থেকে। */
+.money-row{display:flex;gap:8px;padding:4px 2px 14px;align-items:stretch}
+.money-box{flex:1 1 0;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:8px 4px;text-align:center;font:inherit;color:var(--ink);height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 button.money-box{cursor:pointer}
-.money-box .mlabel{font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.35}
-.money-box .mvalue{font-size:clamp(15px,4.6vw,20px);font-weight:800;color:var(--green-dark);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.money-box .mlabel{font-size:13px;color:var(--muted);font-weight:700;line-height:1.25;white-space:nowrap}
+.money-box .mvalue{font-size:clamp(15px,4.6vw,20px);font-weight:800;color:var(--green-dark);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .money-box.expense .mvalue{color:var(--green)}
 .money-box.over .mvalue{color:var(--danger)}
-.money-box.set-advance{border-style:dashed;border-color:#b9d2c4;background:#eef6f0}
-.money-box.set-advance .mvalue{font-size:clamp(13px,4vw,15.5px);color:var(--green-dark);padding:3px 0;white-space:normal}
+.money-box.set-advance{border-style:dashed;border-color:#b9d2c4;background:#eef6f0;flex:1.7 1 0}
+.money-box.set-advance .mvalue{font-size:15px;color:var(--green-dark);font-weight:800;white-space:normal;line-height:1.35}
+.adv-all{display:flex;gap:8px;align-items:flex-end}
+.adv-all .grow{flex:1 1 0;min-width:0}
+.adv-all button{flex:0 0 auto;min-height:48px}
 .thana-group{font-size:13.5px;font-weight:800;color:var(--muted);margin:12px 0 7px}
 .thana-chip{padding:8px 13px;font-size:15px;min-height:42px;max-width:100%;overflow-wrap:anywhere}
 #areaThanaCount{font-weight:700;color:var(--green-dark)}
@@ -568,7 +572,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-23';
+var APP_VERSION = '2026-12-22-cte-24';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -880,7 +884,7 @@ function parseAmount(s){
 // Md: ভাড়া/টাকার ঘরে শুধু নম্বর — অক্ষর বা চিহ্ন লেখা যাবে না।
 // Bengali digits stay as typed (parseAmount converts them); everything
 // else is stripped on typing/paste. Phone keeps digits + a leading +.
-var AMOUNT_FIELD_IDS = {homeFare:1, homeFoodAmount:1, fareInput:1, foodAmount:1, insFare:1, insFoodAmount:1, advanceInput:1};
+var AMOUNT_FIELD_IDS = {homeFare:1, homeFoodAmount:1, fareInput:1, foodAmount:1, insFare:1, insFoodAmount:1, advanceInput:1, advAllInput:1};
 document.addEventListener('input', function(ev){
   var el = ev.target;
   if(!el || !el.id) return;
@@ -1252,36 +1256,45 @@ function voucherCardHtml(v){
   var list = voucherEntries(v.id);
   var spent = totalsFor(list).grand;
   var adv = voucherAdvance(v);
+  // Md cte-24: হোমের তিন ঘর read-only, প্রতিটা দুই লাইন মাঝখানে।
+  // পাওয়া টাকা বসানো না থাকলে ঘর খালি (বসান › চাপলে সব হিসাবে যাবে, ওখানে বসাতে হবে)।
   var html = '<div class="region-line"><div class="label">বিতরণী অঞ্চল</div>'
     + '<div class="region">' + esc(v.region) + '</div></div>'
     + '<div class="money-row">';
   if(adv === null){
-    html += '<button type="button" class="money-box set-advance" data-advance-edit="' + esc(v.id) + '">'
-      + '<div class="mlabel">অফিস থেকে পাওয়া</div>'
-      + '<div class="mvalue">পাওয়া টাকা বসান</div></button>';
+    // Md: পাওয়া টাকা বসানো না থাকলে আগের মতো বাটন — চাপলে সব হিসাবে গিয়ে বসাতে হবে।
+    html += '<button type="button" class="money-box set-advance" data-advance-goto="' + esc(v.id) + '">'
+      + '<div class="mvalue">অফিস থেকে টাকা এখানে বসান</div></button>';
   } else {
-    html += '<button type="button" class="money-box" data-advance-edit="' + esc(v.id) + '">'
-      + '<div class="mlabel">অফিস থেকে পাওয়া</div>'
-      + '<div class="mvalue">' + money(adv) + '</div></button>';
+    html += '<div class="money-box"><div class="mlabel">পাওয়া</div>'
+      + '<div class="mvalue">' + money(adv) + '</div></div>';
   }
   html += '<div class="money-box expense"><div class="mlabel">মোট ব্যয়</div>'
     + '<div class="mvalue">' + money(spent) + '</div></div>';
-  if(adv !== null){
+  if(adv === null){
+    // বাকি ঘর আসবে টাকা বসানোর পর
+  } else {
     var rest = adv - spent;
-    html += '<button type="button" class="money-box' + (rest < 0 ? ' over' : '') + '" data-advance-edit="' + esc(v.id) + '">'
+    html += '<div class="money-box' + (rest < 0 ? ' over' : '') + '">'
       + '<div class="mlabel">' + (rest < 0 ? 'বেশি খরচ' : 'বাকি') + '</div>'
-      + '<div class="mvalue">' + money(Math.abs(rest)) + '</div></button>';
+      + '<div class="mvalue">' + money(Math.abs(rest)) + '</div></div>';
   }
   return html + '</div>';
 }
-// পাওয়া/বাকি ঘরে চাপ দিলে ভাউচারের তথ্য বদলের পর্দা, টাকার ঘরে কার্সর।
+// পাওয়া খালি থাকলে "বসান ›" চাপলে সব হিসাব পর্দায় যাবে — ওখানেই টাকা বসাতে হবে।
+var advanceReturnHome = false; // হোমের বাটন থেকে এলে সেভের পর নিজে থেকে হোমে ফিরবে
 function bindAdvanceEdit(rootSel){
-  $$(rootSel + ' [data-advance-edit]').forEach(function(el){
+  $$(rootSel + ' [data-advance-goto]').forEach(function(el){
     el.addEventListener('click', function(){
-      var v = voucherById(el.dataset.advanceEdit);
+      var v = voucherById(el.dataset.advanceGoto);
       if(!v) return;
-      openVoucherForm(v);
-      setTimeout(function(){ var i = $('#advanceInput'); if(i) i.focus(); }, 60);
+      if(currentScreen === 'voucherView'){
+        var i0 = $('#advAllInput');
+        if(i0){ i0.scrollIntoView({block:'center'}); i0.focus(); return; }
+      }
+      advanceReturnHome = true;
+      openVoucherView(v.id);
+      setTimeout(function(){ var i = $('#advAllInput'); if(i){ i.scrollIntoView({block:'center'}); i.focus(); } }, 80);
     });
   });
 }
@@ -1691,7 +1704,17 @@ function openVoucherView(id){
   var list = voucherEntries(id);
   var t = totalsFor(list);
   var isCurrent = currentVoucher() && currentVoucher().id===id;
-  var html = voucherCardHtml(v);
+  var html = '';
+  if(isCurrent){
+    var advNow = voucherAdvance(v);
+    html += '<div class="card"><div class="adv-all"><div class="grow">'
+      + '<label for="advAllInput" style="margin-top:0">অফিস থেকে পাওয়া টাকা</label>'
+      + '<input id="advAllInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="যেমন: ৫০০০" value="'
+      + (advNow === null ? '' : bn(advNow)) + '"></div>'
+      + '<button type="button" class="bigbtn green" id="advAllSaveBtn">সেভ</button></div>'
+      + '<div class="hint">এখানে বসালে হোমে পাওয়া · মোট ব্যয় · বাকি দেখাবে। ফাঁকা করে বসালে মুছে যাবে।</div></div>';
+  }
+  html += voucherCardHtml(v);
   if(v.purpose || v.division){
     html += '<div class="card">'
       + (v.division ? '<div class="row"><span>বিভাগ</span><b>' + esc(v.division)
@@ -1719,6 +1742,22 @@ function openVoucherView(id){
     + (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন। মাঝখানে “＋ তারিখ বসান” চেপে কোথা থেকে কোথা পর্যন্ত বেছে দিলে শুধু ওই হিসাবগুলো ওই তারিখের হবে।</p>' : '')
     + groupedEntriesHtml(list, true, !!isCurrent, true);
   bindAdvanceEdit('#voucherViewBox');
+  var advSave = $('#advAllSaveBtn');
+  if(advSave) advSave.addEventListener('click', function(){
+    var vv = voucherById(id); if(!vv) return;
+    var raw = $('#advAllInput').value.trim();
+    vv.advance = raw ? parseAmount(raw) : null;
+    vv.updatedAt = new Date().toISOString(); vv.syncState = 'pending';
+    persist(); renderAll();
+    if(advanceReturnHome && vv.advance !== null){
+      advanceReturnHome = false;
+      go('home'); // হোমের বাটন থেকে এসেছিল — সেভ হলেই হোমে ফিরে পাওয়া/ব্যয়/বাকি দেখাবে
+    } else {
+      openVoucherView(id);
+    }
+    toast(vv.advance === null ? 'পাওয়া টাকা মুছে গেছে' : 'পাওয়া টাকা বসানো হয়েছে: ' + money(vv.advance));
+    syncNow(false);
+  });
   bindEntryClicks('#voucherViewEntries');
   bindDayDateClicks('#voucherViewEntries', id);
   if(isCurrent) bindInsertClicks('#voucherViewEntries');

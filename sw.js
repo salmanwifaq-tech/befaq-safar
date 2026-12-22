@@ -1,5 +1,5 @@
 // BEFAQ SAFAR — offline shell
-var CACHE = 'cte-shell-2026-12-22-cte-23';
+var CACHE = 'cte-shell-2026-12-22-cte-24';
 var FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
