@@ -134,6 +134,10 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(23,
 .chip{border:1px solid var(--border);background:#fff;color:var(--ink);border-radius:999px;padding:9px 14px;cursor:pointer;font-size:15px;min-height:42px;max-width:100%}
 .chip.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
 .chip.food.on{background:var(--orange);border-color:var(--orange)}
+.chip:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.entry-row{display:flex;gap:8px;align-items:stretch;margin-bottom:9px}
+.entry-row .entry{flex:1;min-width:0;margin-bottom:0}
+.entry-del{flex:0 0 auto;border:1px solid #eec5c1;background:#fff;color:var(--danger);border-radius:16px;padding:0 14px;font-weight:800;cursor:pointer;min-height:44px}
 .save{margin-top:20px}
 .msg{display:none;border-radius:13px;padding:11px 13px;margin-top:12px;font-size:14.5px;line-height:1.5;background:var(--danger-soft);color:var(--danger)}
 .msg.show{display:block}
@@ -261,7 +265,6 @@ nav button.on{color:var(--green);font-weight:800}
     <button type="button" id="menuBtn" aria-label="মেনু">☰</button>
     <div class="app" id="appTitle" role="button" aria-label="প্রথম পৃষ্ঠা">BEFAQ SAFAR</div>
     <button type="button" class="home-btn" id="homeBtn" style="display:none">⌂ হোম</button>
-    <button type="button" class="place-btn" id="homePlaceBtn" style="display:none">স্থান বাছাই</button>
     <span id="syncDot"></span>
   </header>
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
@@ -279,8 +282,6 @@ nav button.on{color:var(--green);font-weight:800}
       <button type="button" data-menu="finishVoucher">ভাউচার শেষ করুন</button>
       <button type="button" data-menu="newVoucher">নতুন ভাউচার শুরু</button>
       <button type="button" data-menu="past">আগের ভাউচার</button>
-      <button type="button" data-menu="area">এলাকা বাছুন</button>
-      <div class="hint" id="drawerArea" style="padding:0 12px 6px;margin-top:0"></div>
       <button type="button" data-menu="vehicles">যানবাহন সাজান</button>
       <button type="button" data-menu="report">রিপোর্ট</button>
       <button type="button" data-menu="name">নাম ও ফোন বদল</button>
@@ -347,26 +348,6 @@ nav button.on{color:var(--green);font-weight:800}
       </div>
     </section>
 
-    <!-- এলাকা বাছুন -->
-    <section class="screen" data-screen="area">
-      <div class="card">
-        <div class="section" style="margin-top:0">এলাকা বাছুন</div>
-        <p class="hint" style="margin-top:0">যে এলাকায় সফর করছেন, একবার বেছে সেভ করে রাখুন। একই জেলার একাধিক থানাও বাছা যাবে। থানায় চাপ দিলেই সেভ হয়ে যাবে। তারপর যাতায়াতের জায়গার ঘরে চাপ দিলে বাছা সব থানার ইউনিয়ন আর এলাকার নামগুলো আসবে। হাতে লিখলে সারা দেশের তালিকা থেকেও খুঁজবে।</p>
-        <div class="hint" id="areaSavedLine" style="font-weight:700;color:var(--green-dark)"></div>
-        <label for="areaDivision">বিভাগ</label>
-        <select id="areaDivision"></select>
-        <label for="areaDistrict">জেলা</label>
-        <select id="areaDistrict"></select>
-        <label>থানা / উপজেলা <span style="color:var(--muted);font-weight:600">(একাধিক বাছা যাবে)</span></label>
-        <div id="areaThanaList"></div>
-        <div class="hint" id="areaThanaCount"></div>
-        <button type="button" class="bigbtn green save" id="saveAreaBtn">এলাকা সেভ করুন</button>
-        <button type="button" class="bigbtn outline" id="clearAreaBtn" style="margin-top:10px">এলাকা মুছে ফেলুন</button>
-        <button type="button" class="bigbtn outline" id="areaBackBtn" style="margin-top:10px">হোমে ফিরে যান</button>
-        <div class="msg" id="areaMsg"></div>
-      </div>
-    </section>
-
     <!-- ভাউচার তৈরি/বদল -->
     <section class="screen" data-screen="voucherForm">
       <div class="card">
@@ -419,7 +400,7 @@ nav button.on{color:var(--green);font-weight:800}
           <input id="toInput" autocomplete="off" placeholder="জায়গার নাম লিখুন">
           <div class="suggest-list" id="toSuggest"></div>
         </div>
-        <div class="hint">ঘরে চাপ দিলেই বাছা থানার সব এলাকা আসবে। হাতে লিখলে সারা দেশের তালিকা থেকে খুঁজবে। তালিকায় না থাকলে নিজে লিখলেও চলবে।</div>
+        <div class="hint">ঘরে চাপ দিলে আগের জায়গা আসবে। হাতে লিখলে সারা দেশের তালিকা থেকে খুঁজবে। তালিকায় না থাকলে নিজে লিখলেও চলবে।</div>
         <label for="vehicleSelect">যানবাহন</label>
         <select id="vehicleSelect"></select>
         <div id="otherVehicleWrap" style="display:none">
@@ -440,9 +421,13 @@ nav button.on{color:var(--green);font-weight:800}
     <!-- খাবার -->
     <section class="screen" data-screen="food">
       <div class="card">
-        <div class="section" style="margin-top:0" id="foodFormTitle">খাবার যোগ করুন</div>
-        <label>কোন খাবার</label>
+        <div class="section" style="margin-top:0" id="foodFormTitle">খাবার/অন্যান্য যোগ করুন</div>
+        <label>কোন খাবার / অন্যান্য</label>
         <div class="chips" id="foodChips"></div>
+        <div id="foodOtherWrap" style="display:none">
+          <label for="foodOtherHead">খরচের খাত</label>
+          <input id="foodOtherHead" autocomplete="off" placeholder="যেমন: ফটোকপি, মোবাইল রিচার্জ">
+        </div>
         <label for="foodDate">তারিখ</label>
         <input id="foodDate" type="date">
         <label for="foodAmount">খরচ (টাকা)</label>
@@ -461,7 +446,7 @@ nav button.on{color:var(--green);font-weight:800}
         <p class="hint" style="margin-top:0" id="insertHint">কোনো জায়গা বাদ পড়ে গেলে এখানে যোগ করুন। হিসাবটা ঠিক এই জায়গাতেই বসবে, পরের হিসাবগুলো এক ঘর করে সরে যাবে।</p>
         <div class="toggle">
           <button type="button" id="insModeTravel" class="on">যাতায়াত</button>
-          <button type="button" id="insModeFood" class="food">খাবার</button>
+          <button type="button" id="insModeFood" class="food">খাবার/অন্যান্য</button>
         </div>
         <div id="insTravelFields">
           <label for="insFrom" style="margin-top:0">কোথা থেকে</label>
@@ -491,6 +476,10 @@ nav button.on{color:var(--green);font-weight:800}
             <select id="insFoodType"></select></div>
             <div><label for="insFoodAmount" style="margin-top:0">খরচ (টাকা)</label>
             <input id="insFoodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খরচ লিখুন"></div>
+          </div>
+          <div id="insOtherWrap" style="display:none">
+            <label for="insOtherHead">খরচের খাত</label>
+            <input id="insOtherHead" autocomplete="off" placeholder="যেমন: ফটোকপি, মোবাইল রিচার্জ">
           </div>
         </div>
         <button type="button" class="bigbtn green save" id="saveInsertBtn">এখানে যোগ করুন</button>
@@ -572,11 +561,12 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-24';
+var APP_VERSION = '2026-12-22-cte-25';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
-var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য খাবার'];
+var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য'];
+var FIXED_FOODS = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার'];
 // Md's fixed food amounts — selecting a food fills the amount automatically,
 // the worker just taps যোগ করুন (amount stays editable if actual cost differs).
 var FOOD_AMOUNTS = {'সকালের নাস্তা':50,'দুপুরের খাবার':120,'সন্ধ্যার নাস্তা':30,'রাতের খাবার':120};
@@ -614,7 +604,7 @@ function defaultState(){
   return { name:'', phone:'', knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
            settings:{endpointUrl:''}, codeVersion:'', lastSyncAt:'', lastSyncError:'',
            pendingRegister:false, lastVehicle:'রিকশা', vehicles:null,
-           area:null, areaCache:null, pendingPlaces:[] };
+           area:null, areaCache:null, pendingPlaces:[], customPlaces:[] };
 }
 function normIdentityName(name){
   return String(name||'').normalize('NFC')
@@ -649,6 +639,7 @@ function normalizeBucket(b){
   }
   if(!Array.isArray(out.areaCache)) out.areaCache = null;
   if(!Array.isArray(out.pendingPlaces)) out.pendingPlaces = [];
+  if(!Array.isArray(out.customPlaces)) out.customPlaces = [];
   return out;
 }
 var buckets = {};
@@ -796,10 +787,17 @@ function migrate(){
     state.vehicles = DEFAULT_VEHICLES.slice();
   }
   state.vehicles = state.vehicles.filter(function(v){ return v && v!=='অন্যান্য'; });
+  // এলাকা বাছুন বাদ (cte-25): আগে জমে থাকা নতুন জায়গা ফোনেই থাকবে,
+  // আর পাঠানোর অপেক্ষায় হলুদ বিন্দু আটকে থাকবে না।
+  if(!Array.isArray(state.customPlaces)) state.customPlaces = [];
+  (state.pendingPlaces || []).forEach(function(r){
+    if(r && r.place && state.customPlaces.indexOf(r.place) < 0) state.customPlaces.push(r.place);
+  });
+  state.pendingPlaces = [];
   state.entries.forEach(function(e){
     delete e.lat; delete e.lng; delete e.accuracy; delete e.mapLink;
     if(!e.syncState) e.syncState = 'pending';
-    if(e.foodType === 'অন্যান্য') e.foodType = 'অন্যান্য খাবার';
+    if(e.type==='food' && e.foodType === 'অন্যান্য') e.type = 'other'; // আনুষাঙ্গিক খরচ
   });
   var byId = {};
   state.vouchers.forEach(function(v){ byId[v.id] = v; });
@@ -1029,8 +1027,7 @@ function sortEntries(list){
   });
 }
 function pendingCount(){
-  return state.pendingPlaces.length
-    + state.entries.filter(function(e){
+  return state.entries.filter(function(e){
         return normIdentityName(e.name)===state.name && e.syncState!=='synced'; }).length
     + state.vouchers.filter(function(v){
         return normIdentityName(v.name)===state.name && v.syncState!=='synced'; }).length
@@ -1043,12 +1040,36 @@ function lastPlace(){
   return travels.length ? travels[travels.length-1].to : '';
 }
 function totalsFor(list){
-  var t = {travel:0, food:0, grand:0};
+  var t = {travel:0, food:0, other:0, grand:0};
   list.forEach(function(e){
-    if(e.type==='travel') t.travel += +e.amount||0; else t.food += +e.amount||0;
+    if(e.type==='travel') t.travel += +e.amount||0;
+    else if(e.type==='other') t.other += +e.amount||0;
+    else t.food += +e.amount||0;
   });
-  t.grand = t.travel + t.food;
+  t.grand = t.travel + t.food + t.other;
   return t;
+}
+function totalsBreakText(t){
+  return 'যাতায়াত ' + money(t.travel) + ' • খাবার ' + money(t.food)
+    + (t.other ? ' • অন্যান্য ' + money(t.other) : '');
+}
+// এক দিনে একই খাবার একবারের বেশি নয় (প্রতি ভাউচারে)।
+function foodTaken(voucherId, date, foodType, excludeId){
+  if(FIXED_FOODS.indexOf(foodType) < 0) return null;
+  return voucherEntries(voucherId).filter(function(e){
+    return e.type==='food' && e.foodType===foodType && e.date===date && e.id!==excludeId;
+  })[0] || null;
+}
+function foodDupMsg(date, foodType){
+  return (date===todayStr() ? 'আজকের ' : fmtDateShort(date) + ' তারিখের ')
+    + foodType + ' আগেই দেওয়া হয়েছে। এক দিনে একবারই দেওয়া যাবে।';
+}
+function defaultFoodType(voucherId, date){
+  var order = ['দুপুরের খাবার','রাতের খাবার','সকালের নাস্তা','সন্ধ্যার নাস্তা'];
+  for(var i=0;i<order.length;i++){
+    if(!foodTaken(voucherId, date, order[i], null)) return order[i];
+  }
+  return 'দুপুরের খাবার';
 }
 // অফিস থেকে পাওয়া টাকা: বসানো না থাকলে null (০ বসালে ০-ই থাকবে)।
 function voucherAdvance(v){
@@ -1065,28 +1086,43 @@ function voucherDateRange(v){
 }
 function entryTitle(e){
   if(e.type==='travel') return e.from + ' থেকে ' + e.to;
+  if(e.type==='other') return e.note || 'অন্যান্য খরচ';
   if(e.foodType==='অন্যান্য খাবার' && e.note) return e.note;
   return e.foodType;
 }
 function entrySub(e){
   var bits = [];
   if(e.type==='travel') bits.push(e.vehicle);
+  else if(e.type==='other') bits.push('আনুষাঙ্গিক খরচ');
   else if(e.note && e.foodType!=='অন্যান্য খাবার') bits.push(e.note);
   if(e.date !== todayStr()) bits.push(fmtDateShort(e.date));
   else if(e.time) bits.push(fmtTime(e.time));
   return bits.filter(Boolean).join(' • ');
 }
-function entryHtml(e, clickable){
-  var inner = '<span class="ico'+(e.type==='food'?' food':'')+'">'+(e.type==='food'?'খ':'য')+'</span>'
+function entryIcon(e){
+  return e.type==='travel' ? 'য' : (e.type==='other' ? 'অ' : 'খ');
+}
+function entryHtml(e, clickable, deletable){
+  var inner = '<span class="ico'+(e.type!=='travel'?' food':'')+'">'+entryIcon(e)+'</span>'
     + '<span class="main"><span class="title">'+esc(entryTitle(e))+'</span>'
     + '<div class="sub">'+esc(entrySub(e))+'</div></span>'
     + '<span class="money">'+money(e.amount)+'</span>';
+  if(deletable){
+    return '<div class="entry-row"><button type="button" class="entry" data-entry="'+esc(e.id)+'">'+inner+'</button>'
+      + '<button type="button" class="entry-del" data-delete-entry="'+esc(e.id)+'">মুছুন</button></div>';
+  }
   if(clickable) return '<button type="button" class="entry" data-entry="'+esc(e.id)+'">'+inner+'</button>';
   return '<div class="entry" style="cursor:default">'+inner+'</div>';
 }
 function bindEntryClicks(rootSel){
   $$(rootSel + ' [data-entry]').forEach(function(el){
     el.addEventListener('click', function(){ openEdit(el.dataset.entry); });
+  });
+  $$(rootSel + ' [data-delete-entry]').forEach(function(el){
+    el.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      deleteEntry(el.dataset.deleteEntry);
+    });
   });
 }
 function insertBtnHtml(afterId){
@@ -1102,7 +1138,7 @@ function insertRowHtml(afterId, insertable, dayDateEditable, nextDate){
   html += '</div>';
   return html;
 }
-function groupedEntriesHtml(list, clickable, insertable, dayDateEditable){
+function groupedEntriesHtml(list, clickable, insertable, dayDateEditable, deletable){
   if(!list.length) return '<div class="empty">এখনো কোনো হিসাব যোগ হয়নি।</div>';
   var sorted = sortEntries(list);
   var totals = {};
@@ -1118,7 +1154,7 @@ function groupedEntriesHtml(list, clickable, insertable, dayDateEditable){
 ;
     }
     if(i === 0) html += insertRowHtml('', insertable, dayDateEditable, e.date);
-    html += entryHtml(e, clickable);
+    html += entryHtml(e, clickable, deletable);
     var next = sorted[i+1] || null;
     html += insertRowHtml(e.id, insertable, dayDateEditable, next ? next.date : '');
   });
@@ -1183,6 +1219,20 @@ $('#drApplyBtn').addEventListener('click', function(){
     : list.findIndex(function(e){ return e.id===toVal; });
   if(fromIdx < 0 || toIdx < 0){ showMsg('#drMsg','জায়গা বাছুন।'); return; }
   if(toIdx < fromIdx){ showMsg('#drMsg','“কোথা পর্যন্ত” জায়গাটা “কোথা থেকে”-এর পরে হতে হবে।'); return; }
+  // তারিখ বদলে একই দিনে একই খাবার দুইবার হয়ে গেলে বসানো যাবে না।
+  var simDates = {};
+  list.forEach(function(e, i){ simDates[e.id] = (i>=fromIdx && i<=toIdx) ? newDate : e.date; });
+  var seenFood = {}, dupFood = null;
+  list.forEach(function(e){
+    if(e.type==='food' && FIXED_FOODS.indexOf(e.foodType) >= 0){
+      var k = simDates[e.id] + '|' + e.foodType;
+      if(seenFood[k]) dupFood = e; else seenFood[k] = 1;
+    }
+  });
+  if(dupFood){
+    showMsg('#drMsg', foodDupMsg(newDate, dupFood.foodType));
+    return;
+  }
   var now = new Date().toISOString();
   var moved = 0;
   for(var i = fromIdx; i <= toIdx; i++){
@@ -1224,8 +1274,7 @@ var currentScreen = 'home';
 function go(screen){
   currentScreen = screen;
   $$('.screen').forEach(function(el){ el.classList.toggle('on', el.dataset.screen===screen); });
-  var pb = $('#homePlaceBtn');
-  if(pb) pb.style.display = (screen==='home' && state.name && state.phone) ? '' : 'none';
+  if(screen!=='voucherView' && screen!=='home') advanceReturnHome = false;
   var hb = $('#homeBtn');
   if(hb) hb.style.display = (screen!=='home' && state.name && state.phone) ? '' : 'none';
   window.scrollTo(0,0);
@@ -1233,8 +1282,6 @@ function go(screen){
 // ---------- header / sync bar ----------
 function renderHeader(){
   $('#drawerWho').textContent = state.name || '';
-  $('#drawerArea').textContent = state.area
-    ? 'আপনার এলাকা: ' + areaSummary(state.area) : '';
   $('#drawerVersion').innerHTML = 'অ্যাপ সংস্করণ: ' + esc(APP_VERSION)
     + (state.codeVersion
         ? '<br>কোড সংস্করণ: ' + esc(state.codeVersion) + (state.codeVersion===CODE_EXPECTED_VERSION ? ' ✓' : ' (মিলছে না)')
@@ -1303,10 +1350,24 @@ function vehicleOptionsHtml(selected){
     return '<option value="' + esc(v) + '"' + (v===selected ? ' selected' : '') + '>' + esc(v) + '</option>';
   }).join('');
 }
-function foodOptionsHtml(selected){
+function foodOptionsHtml(selected, voucherId, date, excludeId){
   return FOOD_TYPES.map(function(v){
-    return '<option value="' + esc(v) + '"' + (v===selected ? ' selected' : '') + '>' + esc(v) + '</option>';
+    var taken = voucherId && date && foodTaken(voucherId, date, v, excludeId || null);
+    return '<option value="' + esc(v) + '"' + (v===selected ? ' selected' : '')
+      + (taken ? ' disabled' : '') + '>' + esc(v) + (taken ? ' ✓ দেওয়া হয়েছে' : '') + '</option>';
   }).join('');
+}
+function refreshHomeFoodOptions(){
+  var sel = $('#homeFoodType'); if(!sel) return;
+  var v = currentVoucher(); if(!v) return;
+  var cur = sel.value;
+  var next = (cur==='অন্যান্য' || !foodTaken(v.id, todayStr(), cur, null))
+    ? cur : defaultFoodType(v.id, todayStr());
+  sel.innerHTML = foodOptionsHtml(next, v.id, todayStr(), null);
+  sel.value = next;
+  var wrap = $('#homeOtherWrap');
+  if(wrap) wrap.style.display = next==='অন্যান্য' ? 'block' : 'none';
+  if(next !== cur) fillFoodAmount($('#homeFoodAmount'), next);
 }
 function foodAmountFor(type){ return FOOD_AMOUNTS[type] || 0; }
 function fillFoodAmount(input, type){
@@ -1319,7 +1380,7 @@ function buildHomeForm(v){
     '<div class="card home-form">'
     + '<div class="toggle">'
     + '<button type="button" id="homeModeTravel" class="' + (homeMode==='travel'?'on':'') + '">যাতায়াত</button>'
-    + '<button type="button" id="homeModeFood" class="food' + (homeMode==='food'?' on':'') + '">খাবার</button>'
+    + '<button type="button" id="homeModeFood" class="food' + (homeMode==='food'?' on':'') + '">খাবার/অন্যান্য</button>'
     + '</div>'
     + '<div id="homeTravelFields" style="display:' + (homeMode==='travel'?'block':'none') + '">'
     + '<label for="homeFrom" style="margin-top:0">কোথা থেকে</label>'
@@ -1337,10 +1398,12 @@ function buildHomeForm(v){
     + '<input id="homeOtherVehicle" autocomplete="off" placeholder="যেমন: নৌকা, পাঠাও"></div>'
     + '</div>'
     + '<div id="homeFoodFields" style="display:' + (homeMode==='food'?'block':'none') + '">'
-    + '<div class="grid-veh"><div><label for="homeFoodType" style="margin-top:0">কোন খাবার</label>'
-    + '<select id="homeFoodType">' + foodOptionsHtml('দুপুরের খাবার') + '</select></div>'
+    + '<div class="grid-veh"><div><label for="homeFoodType" style="margin-top:0">কোন খাবার / অন্যান্য</label>'
+    + '<select id="homeFoodType">' + foodOptionsHtml(defaultFoodType(v.id, todayStr()), v.id, todayStr(), null) + '</select></div>'
     + '<div><label for="homeFoodAmount" style="margin-top:0">খরচ (টাকা)</label>'
-    + '<input id="homeFoodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খরচ লিখুন" value="' + bn(foodAmountFor('দুপুরের খাবার')) + '"></div></div>'
+    + '<input id="homeFoodAmount" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="খরচ লিখুন" value="' + bn(foodAmountFor(defaultFoodType(v.id, todayStr()))) + '"></div></div>'
+    + '<div id="homeOtherWrap" style="display:none"><label for="homeOtherHead">খরচের খাত</label>'
+    + '<input id="homeOtherHead" autocomplete="off" placeholder="যেমন: ফটোকপি, মোবাইল রিচার্জ"></div>'
     + '</div>'
     + '<button type="button" class="bigbtn green save" id="homeAddBtn">যোগ করুন</button>'
     + '<div class="msg" id="homeMsg"></div>'
@@ -1359,6 +1422,8 @@ function buildHomeForm(v){
   });
   $('#homeFoodType').addEventListener('change', function(){
     fillFoodAmount($('#homeFoodAmount'), this.value);
+    $('#homeOtherWrap').style.display = this.value==='অন্যান্য' ? 'block' : 'none';
+    if(this.value==='অন্যান্য') $('#homeOtherHead').focus();
   });
   $('#homeAddBtn').addEventListener('click', saveHomeEntry);
 }
@@ -1398,17 +1463,25 @@ function saveHomeEntry(){
     $('#homeFare').value = '';
     toast('যাতায়াত যোগ হয়েছে');
   } else {
+    var ftype = $('#homeFoodType').value;
+    var head = ftype==='অন্যান্য' ? $('#homeOtherHead').value.trim().replace(/\s+/g,' ') : '';
+    if(ftype==='অন্যান্য' && !head){ showMsg('#homeMsg','খরচের খাত লিখুন। যেমন: ফটোকপি'); $('#homeOtherHead').focus(); return; }
+    if(foodTaken(v.id, todayStr(), ftype, null)){
+      showMsg('#homeMsg', foodDupMsg(todayStr(), ftype)); return;
+    }
     var amount = parseAmount($('#homeFoodAmount').value);
-    if(!amount || amount<=0){ showMsg('#homeMsg','খাবারের খরচ লিখুন।'); $('#homeFoodAmount').focus(); return; }
+    if(!amount || amount<=0){ showMsg('#homeMsg','খরচের টাকা লিখুন।'); $('#homeFoodAmount').focus(); return; }
     showMsg('#homeMsg','');
-    var fentry = baseEntry(null, 'food', todayStr(), amount, '');
+    var fentry = baseEntry(null, ftype==='অন্যান্য' ? 'other' : 'food', todayStr(), amount, head);
     fentry.from = ''; fentry.to = ''; fentry.vehicle = '';
-    fentry.foodType = $('#homeFoodType').value;
+    fentry.foodType = ftype;
     upsertLocal(fentry);
-    fillFoodAmount($('#homeFoodAmount'), fentry.foodType);
-    toast('খাবার যোগ হয়েছে');
+    if(ftype==='অন্যান্য') $('#homeOtherHead').value = '';
+    fillFoodAmount($('#homeFoodAmount'), ftype);
+    toast(ftype==='অন্যান্য' ? 'অন্যান্য খরচ যোগ হয়েছে' : 'খাবার যোগ হয়েছে');
   }
   renderAll();
+  refreshHomeFoodOptions();
   $$('.suggest-list').forEach(function(el){ el.classList.remove('show'); });
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   syncNow(false);
@@ -1424,7 +1497,7 @@ function renderHome(){
     $('#latestEntryBox').innerHTML = latest
       ? '<div class="last-entry"><div class="label">শেষ হিসাব</div>'
         + '<button type="button" class="entry" id="latestEntryBtn">'
-        + '<span class="ico'+(latest.type==='food'?' food':'')+'">'+(latest.type==='food'?'খ':'য')+'</span>'
+        + '<span class="ico'+(latest.type!=='travel'?' food':'')+'">'+entryIcon(latest)+'</span>'
         + '<span class="main"><span class="title">'+esc(entryTitle(latest))
         + '</span><div class="sub">'+esc(latest.type==='travel' ? latest.vehicle : '')+'</div></span>'
         + '<span class="money">'+money(latest.amount)+'</span></button></div>'
@@ -1442,8 +1515,6 @@ function renderHome(){
     $('#latestEntryBox').innerHTML = '';
   }
   bindAdvanceEdit('#currentVoucherBox');
-  var pb = $('#homePlaceBtn');
-  if(pb) pb.style.display = (currentScreen==='home' && state.name && state.phone) ? '' : 'none';
   renderPast();
 }
 function renderPast(){
@@ -1485,7 +1556,6 @@ function goHome(){
 $('#menuBtn').addEventListener('click', openDrawer);
 $('#homeBtn').addEventListener('click', goHome);
 $('#appTitle').addEventListener('click', goHome);
-$('#homePlaceBtn').addEventListener('click', openArea);
 $('#drawerBackdrop').addEventListener('click', closeDrawer);
 $$('#drawerNav button').forEach(function(btn){
   btn.addEventListener('click', function(){
@@ -1508,8 +1578,6 @@ $$('#drawerNav button').forEach(function(btn){
       openVoucherForm(null);
     } else if(action==='past'){
       renderPast(); go('past');
-    } else if(action==='area'){
-      openArea();
     } else if(action==='vehicles'){
       renderVehicleManager(); go('vehicles');
     } else if(action==='report'){
@@ -1585,8 +1653,7 @@ function openVoucherForm(voucher){
   $('#saveVoucherBtn').textContent = voucher ? 'সেভ করুন' : 'ভাউচার শুরু করুন';
   $('#divisionInput').value = voucher ? (voucher.division || '') : '';
   $('#designationInput').value = voucher ? (voucher.designation || '') : '';
-  $('#regionInput').value = voucher && voucher.region!=='—' ? voucher.region
-    : (!voucher ? areaRegionText() : '');
+  $('#regionInput').value = voucher && voucher.region!=='—' ? voucher.region : '';
   $('#purposeInput').value = voucher ? (voucher.purpose || '') : '';
   var adv = voucher ? voucherAdvance(voucher) : null;
   $('#advanceInput').value = adv === null ? '' : bn(adv);
@@ -1699,13 +1766,20 @@ $('#saveVoucherBtn').addEventListener('click', function(){
 var viewingVoucherId = null;
 function openVoucherView(id){
   var v = voucherById(id); if(!v) return;
+  // sync/restore-এর renderAll পর্দা আবার বানালে টাইপ করা পাওয়া টাকা
+  // যেন মুছে না যায় — একই ভাউচারের খসড়া ধরে রাখা হয়।
+  var advDraft = null, advFocused = false;
+  if(viewingVoucherId === id && $('#advAllInput')){
+    advDraft = $('#advAllInput').value;
+    advFocused = document.activeElement && document.activeElement.id==='advAllInput';
+  }
   viewingVoucherId = id;
   closeDateRange();
   var list = voucherEntries(id);
   var t = totalsFor(list);
   var isCurrent = currentVoucher() && currentVoucher().id===id;
   var html = '';
-  if(isCurrent){
+  {
     var advNow = voucherAdvance(v);
     html += '<div class="card"><div class="adv-all"><div class="grow">'
       + '<label for="advAllInput" style="margin-top:0">অফিস থেকে পাওয়া টাকা</label>'
@@ -1722,13 +1796,13 @@ function openVoucherView(id){
       + (v.purpose ? '<div class="row"><span>যাতায়াতের কারণ</span><b>' + esc(v.purpose) + '</b></div>' : '')
       + '</div>';
   }
-  html += '<div class="card"><div class="row"><div><b>সর্বমোট</b><div class="muted">যাতায়াত '
-    + money(t.travel) + ' • খাবার ' + money(t.food) + '</div></div><b>' + money(t.grand) + '</b></div></div>';
+  html += '<div class="card"><div class="row"><div><b>সর্বমোট</b><div class="muted">'
+    + totalsBreakText(t) + '</div></div><b>' + money(t.grand) + '</b></div></div>';
   html += '<div class="actions"><button type="button" class="bigbtn green" id="vvPdfBtn">ভাউচার PDF / প্রিন্ট</button>'
     + '<button type="button" class="bigbtn outline" id="vvExcelBtn">Excel</button></div>';
   if(isCurrent){
     html += '<div class="actions"><button type="button" class="bigbtn green" id="vvAddTravelBtn">+ যাতায়াত যোগ</button>'
-      + '<button type="button" class="bigbtn orange" id="vvAddFoodBtn">+ খাবার যোগ</button></div>'
+      + '<button type="button" class="bigbtn orange" id="vvAddFoodBtn">+ খাবার/অন্যান্য যোগ</button></div>'
       + '<button type="button" class="bigbtn dangerbtn" id="vvFinishBtn">ভাউচার শেষ করুন</button>';
   } else if(!v.finished){
     html += '<button type="button" class="bigbtn green" id="vvResumeBtn">এই ভাউচার চালু করুন</button>';
@@ -1740,17 +1814,22 @@ function openVoucherView(id){
   $('#voucherViewBox').innerHTML = html;
   $('#voucherViewEntries').innerHTML = '<div class="section">দিন অনুযায়ী হিসাব</div>'
     + (isCurrent ? '<p class="hint" style="margin:0 2px 10px">কোনো জায়গা বাদ পড়ে গেলে দুই হিসাবের মাঝখানের “＋ এখানে হিসাব যোগ করুন” চাপ দিয়ে মাঝখানে যোগ করুন। মাঝখানে “＋ তারিখ বসান” চেপে কোথা থেকে কোথা পর্যন্ত বেছে দিলে শুধু ওই হিসাবগুলো ওই তারিখের হবে।</p>' : '')
-    + groupedEntriesHtml(list, true, !!isCurrent, true);
+    + groupedEntriesHtml(list, true, !!isCurrent, true, true);
   bindAdvanceEdit('#voucherViewBox');
+  if(advDraft !== null && $('#advAllInput')){
+    $('#advAllInput').value = advDraft;
+    if(advFocused) $('#advAllInput').focus();
+  }
   var advSave = $('#advAllSaveBtn');
   if(advSave) advSave.addEventListener('click', function(){
     var vv = voucherById(id); if(!vv) return;
     var raw = $('#advAllInput').value.trim();
     vv.advance = raw ? parseAmount(raw) : null;
     vv.updatedAt = new Date().toISOString(); vv.syncState = 'pending';
+    var backHome = advanceReturnHome && vv.advance !== null;
+    advanceReturnHome = false;
     persist(); renderAll();
-    if(advanceReturnHome && vv.advance !== null){
-      advanceReturnHome = false;
+    if(backHome){
       go('home'); // হোমের বাটন থেকে এসেছিল — সেভ হলেই হোমে ফিরে পাওয়া/ব্যয়/বাকি দেখাবে
     } else {
       openVoucherView(id);
@@ -1845,29 +1924,6 @@ var PLACE_GROUPS = BD_PLACE_DATA ? BD_PLACE_DATA.split(';') : [];
 while(PLACE_GROUPS.length < BASE_THANA_COUNT) PLACE_GROUPS.push('');
 PLACE_GROUPS = PLACE_GROUPS.concat(BD_CITY_PLACE_DATA ? BD_CITY_PLACE_DATA.split(';') : []);
 while(PLACE_GROUPS.length < THANA_ORDER.length) PLACE_GROUPS.push('');
-function groupedNames(groups, area){
-  if(!area) return [];
-  var i = THANA_ORDER.indexOf(area.division+'|'+area.district+'|'+area.thana);
-  if(i < 0 || !groups[i]) return [];
-  return groups[i].split('|').filter(Boolean);
-}
-function areaThanas(area){
-  if(!area) return [];
-  var list = Array.isArray(area.thanas) ? area.thanas.filter(Boolean) : [];
-  if(area.thana && list.indexOf(area.thana) < 0) list.unshift(area.thana);
-  return list.filter(function(t,i){ return list.indexOf(t)===i; });
-}
-function primaryThana(area){ return areaThanas(area)[0] || ''; }
-function areaObjects(area){
-  return areaThanas(area).map(function(t){
-    return { division: area.division, district: area.district, thana: t };
-  });
-}
-function areaSummary(area){
-  return area ? (areaThanas(area).join(', ') + ', ' + area.district) : '';
-}
-function unionsFor(area){ return groupedNames(UNION_GROUPS, area); }
-function mapPlacesFor(area){ return groupedNames(PLACE_GROUPS, area); }
 function areaHierarchy(){
   // Embedded list + city thanas always present; saved এলাকা rows merge in
   // (Md/worker-added thanas or places never remove the embedded ones).
@@ -1892,17 +1948,6 @@ function areaHierarchy(){
   (state.areaCache || []).forEach(function(r){ add(r.division, r.district, r.thana); });
   return out;
 }
-function savedPlacesFor(area){
-  var out = [];
-  (state.areaCache || []).forEach(function(r){
-    if(r.division===area.division && r.district===area.district && r.thana===area.thana
-       && r.place && out.indexOf(r.place) < 0) out.push(r.place);
-  });
-  return out;
-}
-function areaRegionText(){
-  return state.area ? areaSummary(state.area) : '';
-}
 var GENERIC_PLACES = ['অফিস','ঢাকা অফিস','বাসা','বাড়ি','মাদরাসা','মাদ্রাসা','হোটেল','বাজার','স্ট্যান্ড','মোড়','ঘাট','স্টেশন'];
 function isKnownPlace(place){
   var np = norm(place);
@@ -1914,22 +1959,19 @@ function isKnownPlace(place){
     if(hier[div][dist].some(function(t){ return norm(t)===np; })) return true;
   }
   if((state.areaCache || []).some(function(r){ return norm(r.place)===np; })) return true;
-  if(state.pendingPlaces.some(function(r){ return norm(r.place)===np; })) return true;
+  if((state.customPlaces||[]).some(function(p){ return norm(p)===np; })) return true;
   if(placeIndex().some(function(x){ return x.n===np; })) return true;
   return false;
 }
-// A new place the worker writes by hand joins his thana's list at once
-// (suggestions) and is queued to append to the Sheet 'এলাকা' tab.
+// Md cte-25: এলাকা বাছুন বাদ। হাতে লেখা নতুন জায়গা শুধু এই ফোনেই
+// থাকে (customPlaces) — সাজেশনে আসবে, কোথাও পাঠানো হবে না।
 function rememberNewPlaces(from, to){
-  if(!state.area) return;
+  if(!Array.isArray(state.customPlaces)) state.customPlaces = [];
   [from, to].forEach(function(place){
     place = String(place || '').trim().replace(/\s+/g,' ');
     if(!place || place.length < 2 || isKnownPlace(place)) return;
-    var row = { division: state.area.division, district: state.area.district,
-                thana: primaryThana(state.area), place: place };
-    state.pendingPlaces.push(row);
-    if(!Array.isArray(state.areaCache)) state.areaCache = [];
-    state.areaCache.push(row);
+    if(state.customPlaces.some(function(p){ return norm(p)===norm(place); })) return;
+    state.customPlaces.push(place);
   });
   persist();
 }
@@ -1943,126 +1985,12 @@ function fetchAreas(){
       try{ data = JSON.parse(text); }catch(e){}
       if(!data || !data.ok || !Array.isArray(data.areas) || !data.areas.length) return false;
       if(data.version) state.codeVersion = data.version;
-      // Keep locally-added places that have not reached the Sheet yet.
-      var merged = data.areas.slice();
-      state.pendingPlaces.forEach(function(r){
-        var exists = merged.some(function(x){
-          return x.division===r.division && x.district===r.district
-              && x.thana===r.thana && norm(x.place)===norm(r.place);
-        });
-        if(!exists) merged.push(r);
-      });
-      state.areaCache = merged;
+      state.areaCache = data.areas.slice();
       persist(); renderHeader();
       return true;
     });
   }).catch(function(){ return false; });
 }
-function fillSelect(el, items, selected, placeholder){
-  el.innerHTML = '<option value="">' + esc(placeholder) + '</option>' + items.map(function(x){
-    return '<option value="' + esc(x) + '"' + (x===selected ? ' selected' : '') + '>' + esc(x) + '</option>';
-  }).join('');
-}
-var areaDraftThanas = [];
-function renderThanaChips(div, dist, thanas){
-  var box = $('#areaThanaList');
-  if(!div || !dist){
-    box.innerHTML = '<div class="hint">' + (div ? 'আগে জেলা বাছুন।' : 'আগে বিভাগ ও জেলা বাছুন।') + '</div>';
-  } else {
-    var city = cityThanasFor(div, dist).filter(function(t){ return thanas.indexOf(t) >= 0; });
-    function chip(t){
-      var on = areaDraftThanas.indexOf(t) >= 0;
-      return '<button type="button" class="chip thana-chip' + (on ? ' on' : '') + '" data-thana="'
-        + esc(t) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
-        + (on ? '✓ ' : '') + esc(t) + '</button>';
-    }
-    function group(label, list){
-      return list.length
-        ? (label ? '<div class="thana-group">' + esc(label) + '</div>' : '')
-          + '<div class="chips">' + list.map(chip).join('') + '</div>'
-        : '';
-    }
-    if(city.length){
-      var outside = thanas.filter(function(t){ return city.indexOf(t) < 0; });
-      box.innerHTML = group('মহানগর', city) + group('বাইরের অংশ', outside);
-    } else {
-      box.innerHTML = group('', thanas);
-    }
-  }
-  $('#areaThanaCount').textContent = areaDraftThanas.length
-    ? bn(areaDraftThanas.length) + 'টি থানা বাছা হয়েছে: ' + areaDraftThanas.join(', ')
-    : 'কোনো থানা বাছা হয়নি — থানার নামে চাপ দিয়ে বাছুন।';
-}
-function renderAreaForm(){
-  var hier = areaHierarchy();
-  var cur = state.area || {};
-  var div = $('#areaDivision').value || cur.division || '';
-  if(div && !hier[div]) div = '';
-  fillSelect($('#areaDivision'), Object.keys(hier), div, 'বিভাগ বাছুন');
-  var dists = div ? Object.keys(hier[div]) : [];
-  var dist = $('#areaDistrict').value || (div===cur.division ? cur.district : '');
-  if(dists.indexOf(dist) < 0) dist = '';
-  fillSelect($('#areaDistrict'), dists, dist, div ? 'জেলা বাছুন' : 'আগে বিভাগ বাছুন');
-  var thanas = (div && dist) ? hier[div][dist] : [];
-  areaDraftThanas = areaDraftThanas.filter(function(t){ return thanas.indexOf(t) >= 0; });
-  renderThanaChips(div, dist, thanas);
-  $('#areaSavedLine').textContent = state.area
-    ? 'সেভ করা এলাকা: ' + areaSummary(state.area) + ', ' + state.area.division
-    : 'এখনো এলাকা বাছা হয়নি।';
-}
-function openArea(){
-  $('#areaDivision').value = state.area ? state.area.division : '';
-  $('#areaDistrict').value = state.area ? state.area.district : '';
-  areaDraftThanas = areaThanas(state.area);
-  renderAreaForm();
-  showMsg('#areaMsg','');
-  go('area');
-  fetchAreas().then(function(ok){ if(ok && currentScreen==='area') renderAreaForm(); });
-}
-$('#areaThanaList').addEventListener('click', function(ev){
-  var b = ev.target.closest('[data-thana]'); if(!b) return;
-  var t = b.dataset.thana;
-  var i = areaDraftThanas.indexOf(t);
-  if(i >= 0) areaDraftThanas.splice(i, 1); else areaDraftThanas.push(t);
-  // Md: থানা সিলেক্ট করলেই তার এলাকা সাজেস্ট আসবে — সেভ বাটনের
-  // অপেক্ষা না করে চাপ দেওয়ার সঙ্গে সঙ্গে সেভ হয়ে যায়।
-  var division = $('#areaDivision').value, district = $('#areaDistrict').value;
-  if(division && district && areaDraftThanas.length){
-    state.area = { division: division, district: district,
-                   thanas: areaDraftThanas.slice(), thana: areaDraftThanas[0] };
-    persist(); renderAll();
-    showMsg('#areaMsg','সেভ হয়েছে: ' + areaSummary(state.area) + ' ✓ এখন হোমে জায়গার ঘরে চাপ দিলেই এই থানার সব এলাকা আসবে।', true);
-  } else if(division && district && !areaDraftThanas.length){
-    state.area = null; persist(); renderAll();
-    showMsg('#areaMsg','কোনো থানা বাছা নেই।', true);
-  }
-  renderAreaForm();
-});
-$('#areaDivision').addEventListener('change', function(){
-  $('#areaDistrict').value = ''; areaDraftThanas = []; renderAreaForm();
-});
-$('#areaDistrict').addEventListener('change', function(){
-  areaDraftThanas = []; renderAreaForm();
-});
-$('#saveAreaBtn').addEventListener('click', function(){
-  var division = $('#areaDivision').value, district = $('#areaDistrict').value;
-  if(!division || !district || !areaDraftThanas.length){
-    showMsg('#areaMsg','বিভাগ, জেলা আর অন্তত একটা থানা বাছুন।'); return;
-  }
-  state.area = { division: division, district: district,
-                 thanas: areaDraftThanas.slice(), thana: areaDraftThanas[0] };
-  persist(); renderAll(); renderAreaForm();
-  showMsg('#areaMsg','এলাকা সেভ হয়েছে: ' + areaSummary(state.area) + ' ✓ এখন যাতায়াতের জায়গা লিখতে গেলে বাছা থানাগুলোর জায়গা আসবে।', true);
-  toast('এলাকা সেভ হয়েছে: ' + areaDraftThanas.join(', '));
-});
-$('#clearAreaBtn').addEventListener('click', function(){
-  state.area = null; areaDraftThanas = [];
-  $('#areaDivision').value = ''; $('#areaDistrict').value = '';
-  persist(); renderAll(); renderAreaForm();
-  showMsg('#areaMsg','এলাকা মুছে ফেলা হয়েছে।', true);
-});
-$('#areaBackBtn').addEventListener('click', function(){ renderHome(); go('home'); });
-
 // ---------- suggestions ----------
 function norm(s){
   return String(s||'').normalize('NFC').trim().toLowerCase()
@@ -2101,71 +2029,30 @@ function placeIndex(){
   PLACE_INDEX = out;
   return out;
 }
-function selectedAreaItems(){
-  // বাছা থানাগুলোর সব এলাকা: ইউনিয়ন, ম্যাপের নাম, নিজের যোগ করা
-  // জায়গা আর থানার নাম। কোনো থানায় তালিকা না থাকলেও থানার নাম
-  // আর নিজের জায়গা আসবেই — খালি তালিকা কখনো নয়।
-  if(!state.area) return [];
-  var objs = areaObjects(state.area);
-  var multi = objs.length > 1;
-  var perThana = objs.map(function(a){
-    var list = [], seen = {};
-    function add(p, tag){
-      var k = norm(p);
-      if(p && !seen[k]){ seen[k]=1; list.push({name:p, tag:tag}); }
-    }
-    unionsFor(a).forEach(function(p){ add(p, multi ? 'ইউনিয়ন · ' + a.thana : 'ইউনিয়ন'); });
-    mapPlacesFor(a).forEach(function(p){ add(p, multi ? 'এলাকার নাম · ' + a.thana : 'এলাকার নাম'); });
-    savedPlacesFor(a).forEach(function(p){
-      if(norm(p) !== norm(a.thana)) add(p, multi ? 'আপনার এলাকা · ' + a.thana : 'আপনার এলাকা');
-    });
-    add(a.thana, 'আপনার থানা');
-    return list;
-  });
-  var out = [], seenOut = {};
-  var maxLen = Math.max.apply(null, perThana.map(function(l){ return l.length; }).concat([0]));
-  for(var i=0; i<maxLen; i++){
-    perThana.forEach(function(list){
-      if(list[i] && !seenOut[norm(list[i].name) + '|' + list[i].tag]){
-        seenOut[norm(list[i].name) + '|' + list[i].tag] = 1;
-        out.push(list[i]);
-      }
-    });
-  }
-  return out;
-}
 function placeMatches(query, onFocus){
   var q = norm(query);
   var recent = recentPlaces();
-  var areaItems = selectedAreaItems();
-  // ঘরে চাপ দিলে (খালি ঘর, বা আগের জায়গা বসানো থাকলে) বাছা
-  // থানার সব এলাকা স্ক্রল করে দেখা যাবে — আগের মতো মাত্র ১২টা নয়,
-  // আর বসানো নামের সঙ্গে মিলিয়ে খুঁজে খালি তালিকা আসবে না।
+  var custom = (state.customPlaces || []).slice();
+  // ঘরে চাপ দিলে আগের জায়গা আর পরিচিত জায়গা আসবে (এলাকা বাছুন বাদ)।
   var exactKnown = q && (recent.some(function(p){ return norm(p)===q; })
-    || areaItems.some(function(x){ return norm(x.name)===q; })
+    || custom.some(function(p){ return norm(p)===q; })
     || GENERIC_PLACES.some(function(g){ return norm(g)===q; }));
   if(!q || (onFocus && exactKnown)){
-    var out = areaItems.slice();
-    var seen = {};
-    out.forEach(function(x){ seen[norm(x.name)] = 1; });
+    var out = [], seen = {};
     recent.forEach(function(p){
       if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:'আগে গেছেন'}); }
     });
-    if(!state.area){
-      PLACES.forEach(function(p){
-        if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:''}); }
-      });
-    }
+    custom.forEach(function(p){
+      if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:'আপনার জায়গা'}); }
+    });
+    PLACES.forEach(function(p){
+      if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:''}); }
+    });
     return out;
   }
-  // হাতে লিখলে পুরো ডাটাবেজ থেকে খোঁজে: বাছা থানার মিল আগে,
-  // তারপর আগের জায়গা, তারপর সারা দেশের ইউনিয়ন/এলাকা/থানা ও
-  // নিজের যোগ করা জায়গা — ট্যাগে থানা, জেলা থাকবে।
-  var selKeys = {};
-  if(state.area) areaObjects(state.area).forEach(function(a){
-    selKeys[a.division+'|'+a.district+'|'+a.thana] = 1;
-  });
-  var buckets = [[],[],[],[],[],[]]; // বাছা শুরু, বাছা ভিতরে, আগে, দেশ শুরু, দেশ ভিতরে, নিজের যোগ
+  // হাতে লিখলে পুরো ডাটাবেজ থেকে খোঁজে: আগের জায়গা আগে, তারপর
+  // সারা দেশের ইউনিয়ন/এলাকা/থানা — ট্যাগে থানা, জেলা থাকবে।
+  var buckets = [[],[],[],[],[]]; // আগে, নিজের, দেশ শুরু, দেশ ভিতরে, বাকি
   var seenKey = {};
   function offer(name, tag, bucket){
     var k = norm(name) + '|' + tag;
@@ -2173,32 +2060,27 @@ function placeMatches(query, onFocus){
     seenKey[k] = 1;
     buckets[bucket].push({name:name, tag:tag});
   }
-  areaItems.forEach(function(x){
-    var n = norm(x.name);
-    if(n.indexOf(q)===0) offer(x.name, x.tag, 0);
-    else if(n.indexOf(q)>0) offer(x.name, x.tag, 1);
-  });
   recent.forEach(function(p){
-    if(norm(p).indexOf(q)>=0 && !areaItems.some(function(x){ return norm(x.name)===norm(p); }))
-      offer(p, 'আগে গেছেন', 2);
+    if(norm(p).indexOf(q)>=0) offer(p, 'আগে গেছেন', 0);
+  });
+  custom.forEach(function(p){
+    if(norm(p).indexOf(q)>=0) offer(p, 'আপনার জায়গা', 1);
   });
   placeIndex().forEach(function(x){
-    if(selKeys[x.division+'|'+x.district+'|'+x.thana]) return; // বাছা থানা ওপরে এসেছে
     var at = x.n.indexOf(q);
     if(at < 0) return;
     var tag = x.kind==='থানা'
       ? 'থানা · ' + x.district
       : x.kind + ' · ' + x.thana + ', ' + x.district;
-    offer(x.name, tag, at===0 ? 3 : 4);
+    offer(x.name, tag, at===0 ? 2 : 3);
   });
   (state.areaCache || []).forEach(function(r){
     if(!r.place || norm(r.place).indexOf(q)<0) return;
-    if(selKeys[r.division+'|'+r.district+'|'+r.thana]) return;
-    if(norm(r.place)===norm(r.thana)) return; // থানার নাম ওপরে আছে
-    offer(r.place, 'আপনার এলাকা · ' + r.thana + ', ' + r.district, 5);
+    if(norm(r.place)===norm(r.thana)) return;
+    offer(r.place, 'আপনার এলাকা · ' + r.thana + ', ' + r.district, 4);
   });
   PLACES.forEach(function(p){
-    if(norm(p).indexOf(q)>=0) offer(p, '', 5);
+    if(norm(p).indexOf(q)>=0) offer(p, '', 4);
   });
   var aliasHit = ALIASES[q.replace(/[^a-z]/g,'')];
   var result = [];
@@ -2326,7 +2208,8 @@ function mergeRestored(data, bucket){
     var le = localE[se.id];
     if(le && le.syncState !== 'synced') return;
     var e = { id: se.id, voucherId: se.voucherId||'', region: se.region||'', name: bucket.name,
-              type: se.type, date: se.date, time: se.time||'', seq: se.seq||0,
+              type: (se.type==='food' && se.foodType==='অন্যান্য') ? 'other' : se.type,
+              date: se.date, time: se.time||'', seq: se.seq||0,
               from: se.from||'', to: se.to||'', vehicle: se.vehicle||'',
               foodType: se.foodType||'', amount: +se.amount||0, note: se.note||'',
               createdAt: se.createdAt || se.updatedAt || '', updatedAt: se.updatedAt||'',
@@ -2396,10 +2279,27 @@ $('#startBtn').addEventListener('click', function(){
 var editingId = null;
 var selectedVehicle = 'রিকশা';
 var selectedFood = 'দুপুরের খাবার';
-function renderChips(el, items, selected, food){
+function renderChips(el, items, selected, food, disabledMap){
   el.innerHTML = items.map(function(it){
-    return '<button type="button" class="chip'+(food?' food':'')+(it===selected?' on':'')+'" data-val="'+esc(it)+'">'+esc(it)+'</button>';
+    var dis = disabledMap && disabledMap[it];
+    return '<button type="button" class="chip'+(food?' food':'')+(it===selected?' on':'')+'" data-val="'+esc(it)+'"'
+      + (dis ? ' disabled' : '') + '>'+esc(it)+(dis ? ' ✓' : '')+'</button>';
   }).join('');
+}
+function takenFoodMap(voucherId, date, excludeId){
+  var map = {};
+  FIXED_FOODS.forEach(function(f){
+    if(foodTaken(voucherId, date, f, excludeId || null)) map[f] = 1;
+  });
+  return map;
+}
+function refreshFoodChips(){
+  var old = editingId ? ownEntry(editingId) : null;
+  var v = old ? voucherById(old.voucherId) : currentVoucher();
+  var date = $('#foodDate').value || todayStr();
+  renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true,
+    v ? takenFoodMap(v.id, date, editingId) : {});
+  $('#foodOtherWrap').style.display = selectedFood==='অন্যান্য' ? 'block' : 'none';
 }
 function bindChips(el, onPick){
   el.addEventListener('click', function(ev){
@@ -2413,9 +2313,11 @@ $('#vehicleSelect').addEventListener('change', function(){
 });
 bindChips($('#foodChips'), function(v){
   selectedFood = v;
-  renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
+  refreshFoodChips();
   fillFoodAmount($('#foodAmount'), selectedFood);
+  if(v==='অন্যান্য') $('#foodOtherHead').focus();
 });
+$('#foodDate').addEventListener('change', refreshFoodChips);
 function requireVoucher(){
   if(currentVoucher()) return true;
   toast('আগে ভাউচার শুরু করুন');
@@ -2447,12 +2349,17 @@ function openTravel(entry){
 function openFood(entry){
   if(!entry && !requireVoucher()) return;
   editingId = entry ? entry.id : null;
-  $('#foodFormTitle').textContent = entry ? 'খাবারের হিসাব বদলান' : 'খাবার যোগ করুন';
-  selectedFood = entry && FOOD_TYPES.indexOf(entry.foodType)>=0 ? entry.foodType : 'দুপুরের খাবার';
-  renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
+  $('#foodFormTitle').textContent = entry ? 'খাবার/অন্যান্য হিসাব বদলান' : 'খাবার/অন্যান্য যোগ করুন';
+  var v0 = entry ? voucherById(entry.voucherId) : currentVoucher();
+  selectedFood = entry && FOOD_TYPES.indexOf(entry.foodType)>=0 ? entry.foodType
+    : (entry && entry.foodType==='অন্যান্য খাবার' ? 'অন্যান্য'
+    : defaultFoodType(v0 ? v0.id : '', todayStr()));
+  $('#foodOtherHead').value = entry && (entry.type==='other' || entry.foodType==='অন্যান্য খাবার')
+    ? (entry.note || '') : '';
   if(entry) $('#foodAmount').value = bn(entry.amount);
   else fillFoodAmount($('#foodAmount'), selectedFood);
   $('#foodDate').value = entry ? entry.date : todayStr();
+  refreshFoodChips();
   $('#deleteFoodBtn').style.display = entry ? 'block' : 'none';
   showMsg('#foodMsg','');
   go('food');
@@ -2465,7 +2372,7 @@ function ownEntry(id){
 function openEdit(id){
   var e = ownEntry(id);
   if(!e) return;
-  if(e.type==='travel') openTravel(e); else openFood(e);
+  if(e.type==='travel') openTravel(e); else openFood(e); // food + other
 }
 $('#cancelTravelBtn').addEventListener('click', function(){ editingId=null; go('home'); });
 $('#cancelFoodBtn').addEventListener('click', function(){ editingId=null; go('home'); });
@@ -2518,20 +2425,25 @@ $('#saveTravelBtn').addEventListener('click', function(){
   syncNow(false);
 });
 $('#saveFoodBtn').addEventListener('click', function(){
-  var amount = parseAmount($('#foodAmount').value);
-  if(!amount || amount<=0){ showMsg('#foodMsg','খাবারের খরচ লিখুন।'); $('#foodAmount').focus(); return; }
   var entryDate = $('#foodDate').value;
   if(!validDateStr(entryDate)){ showMsg('#foodMsg','তারিখ ঠিক করে বাছুন।'); return; }
-  showMsg('#foodMsg','');
   var old = editingId ? ownEntry(editingId) : null;
-  var entry = baseEntry(old, 'food', entryDate, amount, old ? (old.note||'') : '');
+  var v = old ? voucherById(old.voucherId) : currentVoucher();
+  var head = selectedFood==='অন্যান্য' ? $('#foodOtherHead').value.trim().replace(/\s+/g,' ') : '';
+  if(selectedFood==='অন্যান্য' && !head){ showMsg('#foodMsg','খরচের খাত লিখুন। যেমন: ফটোকপি'); $('#foodOtherHead').focus(); return; }
+  if(v && foodTaken(v.id, entryDate, selectedFood, editingId)){
+    showMsg('#foodMsg', foodDupMsg(entryDate, selectedFood)); return;
+  }
+  var amount = parseAmount($('#foodAmount').value);
+  if(!amount || amount<=0){ showMsg('#foodMsg','খরচের টাকা লিখুন।'); $('#foodAmount').focus(); return; }
+  showMsg('#foodMsg','');
+  var entry = baseEntry(old, selectedFood==='অন্যান্য' ? 'other' : 'food', entryDate, amount, head);
   entry.from = ''; entry.to = ''; entry.vehicle = ''; entry.foodType = selectedFood;
-  rememberNewPlaces(entry.from, entry.to);
   upsertLocal(entry);
   renumberVoucher(entry.voucherId); persist();
   editingId = null;
-  renderAll(); go('home');
-  toast(old ? 'হিসাব বদলানো হয়েছে' : 'খাবার যোগ হয়েছে');
+  renderAll(); refreshHomeFoodOptions(); go('home');
+  toast(old ? 'হিসাব বদলানো হয়েছে' : (selectedFood==='অন্যান্য' ? 'অন্যান্য খরচ যোগ হয়েছে' : 'খাবার যোগ হয়েছে'));
   syncNow(false);
 });
 function deleteEntry(id){
@@ -2543,9 +2455,14 @@ function deleteEntry(id){
   } else {
     e.deleted = true; e.syncState = 'pending'; e.updatedAt = new Date().toISOString();
   }
+  renumberVoucher(e.voucherId);
   persist();
   editingId = null;
-  renderAll(); go('home');
+  var stayVoucher = (currentScreen==='voucherView' && viewingVoucherId===e.voucherId)
+    ? e.voucherId : null;
+  renderAll();
+  if(stayVoucher) openVoucherView(stayVoucher); else go('home');
+  refreshHomeFoodOptions();
   toast('হিসাব মুছে ফেলা হয়েছে');
   syncNow(false);
 }
@@ -2590,8 +2507,12 @@ function openInsert(afterId){
   $('#insOtherVehicleWrap').style.display = veh==='অন্যান্য' ? 'block' : 'none';
   $('#insOtherVehicle').value = '';
   $('#insFare').value = '';
-  $('#insFoodType').innerHTML = foodOptionsHtml('দুপুরের খাবার');
-  fillFoodAmount($('#insFoodAmount'), 'দুপুরের খাবার');
+  var insFoodDefault = defaultFoodType(v.id, insertDate);
+  $('#insFoodType').innerHTML = foodOptionsHtml(insFoodDefault, v.id, insertDate, null);
+  $('#insFoodType').value = insFoodDefault;
+  fillFoodAmount($('#insFoodAmount'), insFoodDefault);
+  $('#insOtherHead').value = '';
+  $('#insOtherWrap').style.display = 'none';
   $('#insertHint').textContent =
     (prev ? '“' + entryTitle(prev) + '”-এর পরে' : 'সবার আগে')
     + (next ? ', “' + entryTitle(next) + '”-এর আগে বসবে।' : ' বসবে।')
@@ -2606,6 +2527,8 @@ $('#insVehicle').addEventListener('change', function(){
 });
 $('#insFoodType').addEventListener('change', function(){
   fillFoodAmount($('#insFoodAmount'), this.value);
+  $('#insOtherWrap').style.display = this.value==='অন্যান্য' ? 'block' : 'none';
+  if(this.value==='অন্যান্য') $('#insOtherHead').focus();
 });
 attachSuggest($('#insFrom'), $('#insFromSuggest'), placeMatches);
 attachSuggest($('#insTo'), $('#insToSuggest'), placeMatches);
@@ -2642,9 +2565,16 @@ $('#saveInsertBtn').addEventListener('click', function(){
     state.lastVehicle = vehicle;
     if(rememberVehicle(vehicle)) homeFormFor = '';
   } else {
+    var iftype = $('#insFoodType').value;
+    var ihead = iftype==='অন্যান্য' ? $('#insOtherHead').value.trim().replace(/\s+/g,' ') : '';
+    if(iftype==='অন্যান্য' && !ihead){ showMsg('#insertMsg','খরচের খাত লিখুন। যেমন: ফটোকপি'); $('#insOtherHead').focus(); return; }
+    if(foodTaken(v.id, entry.date, iftype, null)){
+      showMsg('#insertMsg', foodDupMsg(entry.date, iftype)); return;
+    }
     var amount = parseAmount($('#insFoodAmount').value);
-    if(!amount || amount<=0){ showMsg('#insertMsg','খাবারের খরচ লিখুন।'); $('#insFoodAmount').focus(); return; }
-    entry.foodType = $('#insFoodType').value; entry.amount = amount;
+    if(!amount || amount<=0){ showMsg('#insertMsg','খরচের টাকা লিখুন।'); $('#insFoodAmount').focus(); return; }
+    entry.type = iftype==='অন্যান্য' ? 'other' : 'food';
+    entry.foodType = iftype; entry.note = ihead; entry.amount = amount;
   }
   showMsg('#insertMsg','');
   // Splice into the sequence and renumber; every entry whose ক্রম changed
@@ -2741,7 +2671,7 @@ function syncNow(manual){
   var payload = {
     action:'sync',
     identity: { name: bucket.name, phone: bucket.phone || '' },
-    newPlaces: bucket.pendingPlaces.slice(),
+    newPlaces: [],
     registerName: bucket.pendingRegister ? bucket.name : '',
     registerPhone: bucket.pendingRegister ? (bucket.phone || '') : '',
     vouchers: pendingVouchers.map(function(v){
@@ -2756,7 +2686,8 @@ function syncNow(manual){
         division:vv.division||'', designation:vv.designation||'', purpose:vv.purpose||'',
         name:bucket.name, phone: bucket.phone || '',
         op: e.deleted ? 'delete' : 'upsert',
-        date:e.date, hijri:hijriDate(e.date), seq:e.seq||'', time:e.time, type:e.type,
+        date:e.date, hijri:hijriDate(e.date), seq:e.seq||'', time:e.time,
+        type: e.type==='other' ? 'food' : e.type,
         from:e.from||'', to:e.to||'', vehicle:e.vehicle||'', foodType:e.foodType||'',
         amount:e.amount, note:e.note||'', updatedAt:e.updatedAt };
     })
@@ -2868,7 +2799,7 @@ function renderReportHead(){
   var t = totalsFor(list);
   $('#monthLabel').textContent = BN_MONTHS[now.getMonth()] + ' মাসের মোট খরচ (' + state.name + ')';
   $('#monthTotal').textContent = money(t.grand);
-  $('#monthBreak').textContent = 'যাতায়াত ' + money(t.travel) + ' • খাবার ' + money(t.food);
+  $('#monthBreak').textContent = totalsBreakText(t);
   $('#reportName').value = state.name;
   if(!$('#reportFrom').value) $('#reportFrom').value = monthPrefix + '-01';
   if(!$('#reportTo').value) $('#reportTo').value = todayStr();
@@ -2887,8 +2818,8 @@ function renderReport(){
     box.innerHTML = '<div class="empty">এই সময়ে কোনো হিসাব পাওয়া যায়নি।</div>';
     return;
   }
-  var html = '<div class="card"><div class="row"><div><b>সর্বমোট</b><div class="muted">যাতায়াত '
-    + money(t.travel) + ' • খাবার ' + money(t.food) + '</div></div><b>' + money(t.grand) + '</b></div></div>';
+  var html = '<div class="card"><div class="row"><div><b>সর্বমোট</b><div class="muted">'
+    + totalsBreakText(t) + '</div></div><b>' + money(t.grand) + '</b></div></div>';
   html += groupedEntriesHtml(list, false);
   box.innerHTML = html;
 }
@@ -2913,7 +2844,8 @@ function showReport(){
       return normIdentityName(e.name)===name;
     }).map(function(e){
       return { id:e.id, voucherId:e.voucherId||'', region:e.region||'', name:name,
-               type:e.type, date:e.date, time:e.time||'', seq:e.seq||0,
+               type:(e.type==='food' && e.foodType==='অন্যান্য') ? 'other' : e.type,
+               date:e.date, time:e.time||'', seq:e.seq||0,
                from:e.from||'', to:e.to||'', vehicle:e.vehicle||'',
                foodType:e.foodType||'', amount:+e.amount||0, note:e.note||'',
                createdAt:e.updatedAt||'', syncState:'synced' };
@@ -2981,12 +2913,13 @@ function buildXlsx(name, entries){
   sortEntries(entries).forEach(function(e){
     var vv = voucherById(e.voucherId) || {};
     rows.push([name, vv.division||'', vv.designation||'', e.region||'', vv.purpose||'', e.date, hijriDate(e.date), e.seq||'',
-      e.type==='travel'?'যাতায়াত':'খাবার',
+      e.type==='travel'?'যাতায়াত':(e.type==='other'?'অন্যান্য খরচ':'খাবার'),
       e.type==='travel'?e.from:'', e.type==='travel'?e.to:'',
-      e.type==='travel'?e.vehicle:e.foodType, +e.amount||0, e.note||'']);
+      e.type==='travel'?e.vehicle:(e.type==='other'?(e.note||'অন্যান্য'):e.foodType),
+      +e.amount||0, e.type==='other'?'':(e.note||'')]);
   });
   var t = totalsFor(entries);
-  rows.push(['','','','','','','','','সর্বমোট (যাতায়াত '+t.travel+' + খাবার '+t.food+')','','','',t.grand,'']);
+  rows.push(['','','','','','','','','সর্বমোট (যাতায়াত '+t.travel+' + খাবার '+t.food+(t.other?' + অন্যান্য '+t.other:'')+')','','','',t.grand,'']);
   var sheetRows = rows.map(function(r, ri){
     var cells = r.map(function(v, ci){
       var ref = colName(ci)+(ri+1);
@@ -3041,16 +2974,16 @@ $('#pdfBtn').addEventListener('click', function(){
     var t = totalsFor(list);
     var rows = list.map(function(e){
       return '<tr><td>'+esc(fmtDateShort(e.date))+'</td><td>'+esc(hijriDate(e.date))+' হি</td><td>'
-        + esc(e.region||'') + '</td><td>' + (e.type==='travel'?'যাতায়াত':'খাবার') + '</td><td>'
-        + esc(entryTitle(e)) + '</td><td>' + esc(e.type==='travel'?e.vehicle:e.foodType)
-        + '</td><td>' + money(e.amount) + '</td><td>' + esc(e.note||'') + '</td></tr>';
+        + esc(e.region||'') + '</td><td>' + (e.type==='travel'?'যাতায়াত':(e.type==='other'?'অন্যান্য খরচ':'খাবার')) + '</td><td>'
+        + esc(entryTitle(e)) + '</td><td>' + esc(e.type==='travel'?e.vehicle:(e.type==='other'?'অন্যান্য':e.foodType))
+        + '</td><td>' + money(e.amount) + '</td><td>' + esc(e.type==='other'?'':(e.note||'')) + '</td></tr>';
     }).join('');
     $('#pageStyle').textContent = '@page{size:A4 portrait;margin:12mm}';
     $('#printArea').innerHTML = '<div class="rpt"><h2>BEFAQ SAFAR — ' + esc(reportData.name) + '</h2>'
       + '<div class="sub">' + esc(fmtDateShort(reportData.from)) + ' থেকে ' + esc(fmtDateShort(reportData.to)) + '</div>'
       + '<table><thead><tr><th>তারিখ</th><th>হিজরি</th><th>বিতরণী অঞ্চল</th><th>ধরন</th><th>বিবরণ</th><th>যানবাহন/খাবার</th><th>টাকা</th><th>নোট</th></tr></thead>'
       + '<tbody>' + (rows || '<tr><td colspan="8">কোনো হিসাব নেই</td></tr>') + '</tbody></table>'
-      + '<div class="tot">যাতায়াত: ' + money(t.travel) + ' &nbsp;•&nbsp; খাবার: ' + money(t.food)
+      + '<div class="tot">' + totalsBreakText(t)
       + ' &nbsp;•&nbsp; সর্বমোট: ' + money(t.grand) + '</div></div>';
     window.print();
   });
@@ -3066,6 +2999,7 @@ function hijriShort(ds){ // ১৩/০১/৪৮ হিঃ
   return h ? bn(h.day + '/' + h.month + '/' + h.year.slice(-2)) + ' হিঃ' : '';
 }
 function voucherFoodLabel(e){
+  if(e.type==='other') return e.note || 'অন্যান্য খরচ';
   if(e.foodType==='সকালের নাস্তা') return 'নাস্তা';
   if(e.foodType==='অন্যান্য খাবার' && e.note) return e.note;
   return e.foodType;
