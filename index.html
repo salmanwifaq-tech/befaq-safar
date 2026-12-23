@@ -221,10 +221,15 @@ nav button.on{color:var(--green);font-weight:800}
 .food-order-alert #foodOrderLaterBtn{border:1px solid #e5b98a;background:#fff;color:#7c2d12}
 #printArea{display:none}
 /* ---- voucher print (Md uploaded format: ফরম ৬, A4 portrait) ---- */
-.vpage{position:relative;width:210mm;height:296mm;padding:12.7mm 0 0;background:#fff;color:#000;overflow:hidden;page-break-after:always;
+/* A4 স্থিরভাবে CSS-এই ঘোষণা — প্রিন্টের মুহূর্তে JS দিয়ে বসালে ফোনের
+   প্রিন্ট ডায়ালগ অনেক সময় তা ধরে না, অন্য পেজ সাইজ ডিফল্ট হয়ে যায় */
+@page{size:210mm 297mm;margin:0}
+@page voucher{size:210mm 297mm;margin:0}
+@page report{size:210mm 297mm;margin:12mm}
+.vpage{page:voucher;position:relative;width:210mm;height:297mm;max-width:210mm;max-height:297mm;break-after:page;break-inside:avoid;padding:12.7mm 0 0;background:#fff;color:#000;overflow:hidden;page-break-after:always;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
   font-family:"Kalpurush","Tiro Bangla","Hind Siliguri","Noto Sans Bengali",serif}
-.vpage:last-child{page-break-after:auto}
+.vpage:last-child{page-break-after:auto;break-after:auto}
 .vorg{text-align:center;position:relative;padding:0 14mm}
 .vorg .vlogo{position:absolute;left:25mm;top:0;width:17.5mm;height:17mm;display:block;object-fit:contain;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -256,7 +261,7 @@ nav button.on{color:var(--green);font-weight:800}
 .vtable .vfoot .words{float:right;font-weight:700;text-align:right;max-width:62%}
 .vsign{position:absolute;left:8mm;right:8mm;bottom:3mm;display:flex;justify-content:space-between;font-size:12pt;font-weight:700}
 .vsign.one{justify-content:flex-end;right:14mm}
-.rpt{color:#000;font-size:14px;font-family:"Kalpurush","Tiro Bangla","Hind Siliguri","Noto Sans Bengali",serif}
+.rpt{page:report;color:#000;font-size:14px;font-family:"Kalpurush","Tiro Bangla","Hind Siliguri","Noto Sans Bengali",serif}
 .rpt h2{margin:0 0 2px;font-size:20px}
 .rpt .sub{color:#444;margin-bottom:12px}
 .rpt table{width:100%;border-collapse:collapse}
@@ -296,9 +301,9 @@ nav button.on{color:var(--green);font-weight:800}
   .suggest-list{max-height:46dvh}
 }
 @media print{
-  body{background:#fff}
+  html,body{margin:0 !important;padding:0 !important;background:#fff}
   .wrap,nav,.toast,.food-order-alert{display:none !important}
-  #printArea{display:block}
+  #printArea{display:block;margin:0;padding:0}
 }
 </style>
 <style id="pageStyle"></style>
@@ -619,7 +624,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-23-cte-33';
+var APP_VERSION = '2026-12-23-cte-34';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -3385,7 +3390,7 @@ function buildXlsx(name, entries){
     {name:'xl/workbook.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="হিসাব" sheetId="1" r:id="rId1"/></sheets></workbook>'},
     {name:'xl/_rels/workbook.xml.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
     {name:'xl/styles.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="12"/><name val="Kalpurush"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'},
-    {name:'xl/worksheets/sheet1.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheetRows+'</sheetData></worksheet>'}
+    {name:'xl/worksheets/sheet1.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetData>'+sheetRows+'</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>'}
   ];
   return zipStore(files);
 }
@@ -3429,7 +3434,7 @@ $('#pdfBtn').addEventListener('click', function(){
         + esc(entryTitle(e)) + '</td><td>' + esc(e.type==='travel'?e.vehicle:(e.type==='other'?'অন্যান্য':e.foodType))
         + '</td><td>' + money(e.amount) + '</td><td>' + esc(e.type==='other'?'':(e.note||'')) + '</td></tr>';
     }).join('');
-    $('#pageStyle').textContent = '@page{size:A4 portrait;margin:12mm}';
+    $('#pageStyle').textContent = '@page{size:210mm 297mm;margin:12mm}';
     $('#printArea').innerHTML = '<div class="rpt"><h2>BEFAQ SAFAR — ' + esc(reportData.name) + '</h2>'
       + '<div class="sub">' + esc(fmtDateShort(reportData.from)) + ' থেকে ' + esc(fmtDateShort(reportData.to)) + '</div>'
       + '<table><thead><tr><th>তারিখ</th><th>হিজরি</th><th>বিতরণী অঞ্চল</th><th>ধরন</th><th>বিবরণ</th><th>যানবাহন/খাবার</th><th>টাকা</th><th>নোট</th></tr></thead>'
@@ -3558,7 +3563,7 @@ function renderVoucherPrint(id){
   var html = pages.map(function(page, i){
     return voucherPageHtml(v, page, i+1, pages.length);
   }).join('');
-  $('#pageStyle').textContent = '@page{size:A4 portrait;margin:0}';
+  $('#pageStyle').textContent = '@page{size:210mm 297mm;margin:0}';
   $('#printArea').innerHTML = html;
   return html;
 }
