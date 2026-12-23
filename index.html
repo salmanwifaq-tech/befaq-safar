@@ -44,6 +44,13 @@ header .app{font-size:17px;font-weight:800;letter-spacing:.03em;flex:1;min-width
 .drawer nav button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:1px solid #e4ece2;background:#f2f7f1;color:var(--ink);padding:13px 14px;border-radius:14px;cursor:pointer;font-size:16px;font-weight:600;margin-bottom:8px}
 .drawer nav button::after{content:'›';color:#9db8a8;font-size:20px;line-height:1;font-weight:400}
 .drawer nav button:active{background:var(--green-soft);border-color:#c4dccf}
+/* ভাউচার / এক্সপোর্ট দল — চাপলে ভেতরের বাটন খোলে, একবারে একটাই খোলা */
+.drawer nav button.menu-group{font-weight:800}
+.drawer nav button.menu-group::after{transition:transform .18s ease}
+.drawer nav button.menu-group.open::after{transform:rotate(90deg)}
+.drawer nav .menu-sub{display:none}
+.drawer nav .menu-sub.open{display:block}
+.drawer nav .menu-sub button{width:calc(100% - 16px);margin-left:16px;background:#fff;padding:11px 14px;font-size:15px}
 .drawer .drawer-foot{border-top:1px solid var(--border);padding:13px 16px;font-size:13.5px;color:var(--muted);line-height:1.6;background:#fbfaf5}
 .drawer .credit{margin-top:8px;font-size:13px;color:var(--muted)}
 .drawer .credit b{color:var(--green-dark);font-weight:800;letter-spacing:.02em}
@@ -214,11 +221,13 @@ nav button.on{color:var(--green);font-weight:800}
 .food-order-alert #foodOrderLaterBtn{border:1px solid #e5b98a;background:#fff;color:#7c2d12}
 #printArea{display:none}
 /* ---- voucher print (Md uploaded format: ফরম ৬, A4 portrait) ---- */
-.vpage{position:relative;width:210mm;height:296mm;padding:5mm 0 0;background:#fff;color:#000;overflow:hidden;page-break-after:always;
+.vpage{position:relative;width:210mm;height:296mm;padding:12.7mm 0 0;background:#fff;color:#000;overflow:hidden;page-break-after:always;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
   font-family:"Kalpurush","Tiro Bangla","Hind Siliguri","Noto Sans Bengali",serif}
 .vpage:last-child{page-break-after:auto}
 .vorg{text-align:center;position:relative;padding:0 14mm}
-.vorg .vlogo{position:absolute;left:25mm;top:0;width:17.5mm;height:17mm}
+.vorg .vlogo{position:absolute;left:25mm;top:0;width:17.5mm;height:17mm;display:block;object-fit:contain;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .vorg .org{font-size:19.5pt;font-weight:700;line-height:1.25}
 .vorg .board{font-size:13.5pt;line-height:1.3}
 .vorg .addr{font-size:12pt;line-height:1.3}
@@ -311,14 +320,20 @@ nav button.on{color:var(--green);font-weight:800}
     <nav id="drawerNav">
       <button type="button" data-menu="home">⌂ হোম (প্রথম পৃষ্ঠা)</button>
       <button type="button" data-menu="all">সব হিসাব</button>
-      <button type="button" data-menu="voucherPdf">ভাউচার দেখুন</button>
-      <button type="button" data-menu="excel">Excel এক্সপোর্ট</button>
-      <button type="button" data-menu="editVoucher">ভাউচারের তথ্য বদল</button>
-      <button type="button" data-menu="finishVoucher">ভাউচার শেষ করুন</button>
-      <button type="button" data-menu="newVoucher">নতুন ভাউচার শুরু</button>
-      <button type="button" data-menu="past">আগের ভাউচার</button>
+      <button type="button" class="menu-group" data-group="voucher" aria-expanded="false">ভাউচার</button>
+      <div class="menu-sub" data-sub="voucher">
+        <button type="button" data-menu="voucherPdf">ভাউচার দেখুন</button>
+        <button type="button" data-menu="editVoucher">ভাউচারের তথ্য বদল</button>
+        <button type="button" data-menu="finishVoucher">ভাউচার শেষ করুন</button>
+        <button type="button" data-menu="newVoucher">নতুন ভাউচার শুরু</button>
+        <button type="button" data-menu="past">আগের ভাউচার</button>
+      </div>
+      <button type="button" class="menu-group" data-group="export" aria-expanded="false">এক্সপোর্ট</button>
+      <div class="menu-sub" data-sub="export">
+        <button type="button" data-menu="excel">Excel এক্সপোর্ট</button>
+        <button type="button" data-menu="report">রিপোর্ট</button>
+      </div>
       <button type="button" data-menu="vehicles">যানবাহন সাজান</button>
-      <button type="button" data-menu="report">রিপোর্ট</button>
       <button type="button" data-menu="name">নাম ও ফোন বদল</button>
       <button type="button" data-menu="setup">অ্যাপের তথ্য ও কর্মীদের লিংক</button>
     </nav>
@@ -604,7 +619,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-22-cte-31';
+var APP_VERSION = '2026-12-23-cte-32';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -1822,6 +1837,11 @@ $('#pastBackBtn').addEventListener('click', function(){ renderHome(); go('home')
 
 // ---------- sidebar drawer ----------
 function openDrawer(){
+  // প্রতিবার ভাঁজ করা অবস্থায় খুলবে — বাটন কম দেখাবে
+  $$('#drawerNav .menu-group').forEach(function(b){
+    b.classList.remove('open'); b.setAttribute('aria-expanded', 'false');
+  });
+  $$('#drawerNav .menu-sub').forEach(function(d){ d.classList.remove('open'); });
   $('#drawer').classList.add('show');
   $('#drawerBackdrop').classList.add('show');
 }
@@ -1841,7 +1861,22 @@ $('#menuBtn').addEventListener('click', openDrawer);
 $('#homeBtn').addEventListener('click', goHome);
 $('#appTitle').addEventListener('click', goHome);
 $('#drawerBackdrop').addEventListener('click', closeDrawer);
-$$('#drawerNav button').forEach(function(btn){
+$$('#drawerNav .menu-group').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var sub = document.querySelector('#drawerNav .menu-sub[data-sub="' + btn.dataset.group + '"]');
+    var willOpen = !sub.classList.contains('open');
+    // একবারে একটা দলই খোলা থাকবে
+    $$('#drawerNav .menu-group').forEach(function(b){
+      b.classList.remove('open'); b.setAttribute('aria-expanded', 'false');
+    });
+    $$('#drawerNav .menu-sub').forEach(function(d){ d.classList.remove('open'); });
+    if(willOpen){
+      sub.classList.add('open');
+      btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+    }
+  });
+});
+$$('#drawerNav button[data-menu]').forEach(function(btn){
   btn.addEventListener('click', function(){
     closeDrawer();
     var action = btn.dataset.menu;
@@ -3419,8 +3454,9 @@ function voucherFoodLabel(e){ // পুরো নামই — “সকাল�
   if(e.foodType==='অন্যান্য খাবার' && e.note) return e.note;
   return e.foodType;
 }
-var VOUCHER_FIRST_CAP = 31;
-var VOUCHER_PAGE_CAP = 34;
+// হেডারের ওপরে ০.৫ ইঞ্চি (১২.৭মিমি) ফাঁকা রাখতে সারি ৩১/৩৪ থেকে ২৯/৩২
+var VOUCHER_FIRST_CAP = 29;
+var VOUCHER_PAGE_CAP = 32;
 function buildVoucherPages(voucher, entries){
   var list = sortEntries(entries);
   var pages = [];
@@ -3445,7 +3481,7 @@ function voucherPageHtml(voucher, page, pageNo, totalPages){
   var label = totalPages === 1 ? 'প্রথম ও সর্বশেষ পাতা'
     : page.isFirst ? 'প্রথম পাতা' : page.isLast ? 'সর্বশেষ পাতা' : 'মধ্যবর্তী পাতা';
   var html = '<div class="vpage">';
-  html += '<div class="vorg"><img class="vlogo" src="' + VOUCHER_LOGO + '" alt="">'
+  html += '<div class="vorg"><img class="vlogo" src="' + VOUCHER_LOGO + '" alt="বেফাক লোগো" width="160" height="155" decoding="sync">'
     + '<div class="org">বেফাকুল মাদারিসিল আরাবিয়া বাংলাদেশ</div>'
     + '<div class="board">(বাংলাদেশ কওমী মাদরাসা শিক্ষা বোর্ড)</div>'
     + '<div class="addr">২০৫, বেফাক নগর, কাজলারপাড় (ভাঙ্গাপ্রেস), যাত্রাবাড়ী, ঢাকা-১২৩৬</div></div>';
@@ -3525,9 +3561,32 @@ function renderVoucherPrint(id){
   $('#printArea').innerHTML = html;
   return html;
 }
+// লোগো আগে থেকে ডিকোড করে রাখা — ফোনে প্রিন্টের মুহূর্তে ছবি তৈরি না থাকলে
+// প্রিন্ট প্রিভিউ/PDF-এ লোগো বাদ পড়ে যেত (printArea লুকানো থাকে বলে ডিকোড পিছিয়ে যায়)
+var voucherLogoPreload = new Image();
+voucherLogoPreload.src = VOUCHER_LOGO;
+if(voucherLogoPreload.decode) voucherLogoPreload.decode().catch(function(){});
 function printVoucher(id){
   if(!renderVoucherPrint(id)) return;
-  window.print();
+  var imgs = Array.prototype.slice.call(document.querySelectorAll('#printArea .vlogo'));
+  var ready = imgs.map(function(img){
+    if(img.complete && img.naturalWidth > 0 && img.decode)
+      return img.decode().catch(function(){});
+    return new Promise(function(resolve){
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', resolve, { once: true });
+    });
+  });
+  if(document.fonts && document.fonts.ready) ready.push(document.fonts.ready);
+  // ছবি/ফন্ট তৈরি হওয়া পর্যন্ত অপেক্ষা, তবে আটকে গেলে ১.৫ সেকেন্ডে প্রিন্ট
+  Promise.race([
+    Promise.all(ready),
+    new Promise(function(resolve){ setTimeout(resolve, 1500); })
+  ]).then(function(){
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ window.print(); });
+    });
+  });
 }
 
 // ---------- init ----------
