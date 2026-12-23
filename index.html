@@ -182,6 +182,10 @@ body.reordering{overscroll-behavior:none}
 .suggest-list button:last-child{border-bottom:0}
 .suggest-list button:active{background:var(--green-soft)}
 .suggest-list .tag{font-size:12px;color:var(--muted);margin-left:8px}
+.region-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.region-chips:empty{display:none}
+.region-chip{display:inline-flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--green-dark);border:1px solid var(--border);border-radius:999px;padding:4px 4px 4px 14px;font-size:16px;font-weight:700;min-height:40px}
+.region-chip button{border:0;background:#fff;color:#b3261e;width:40px;height:40px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;flex:none}
 .row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .row>*{min-width:0;overflow-wrap:anywhere}
 .row:last-child{border-bottom:0}
@@ -424,11 +428,13 @@ nav button.on{color:var(--green);font-weight:800}
           <input id="designationInput" autocomplete="off" placeholder="যেমন: সাময়িক কর্মী">
           <div class="suggest-list" id="designationSuggest"></div>
         </div>
-        <label for="regionInput">বিতরণী অঞ্চল</label>
+        <label for="regionInput">বিতরণী অঞ্চল (জেলা)</label>
+        <div class="region-chips" id="regionChips"></div>
         <div class="suggest">
-          <input id="regionInput" autocomplete="off" placeholder="নিজে লিখুন — যেমন: খুলনা, বাগেরহাট, সাতক্ষীরা">
+          <input id="regionInput" autocomplete="off" placeholder="জেলা বাছুন বা লিখুন — একাধিকও হবে">
           <div class="suggest-list" id="regionSuggest"></div>
         </div>
+        <div class="hint">তালিকা থেকে জেলা চাপ দিলে যোগ হবে। একাধিক জেলা হলে একে একে সবগুলো বাছুন; বাদ দিতে নামের পাশের × চাপুন। নিজে লিখলেও চলবে।</div>
         <label for="purposeInput">কোন ফরম বিতরণ / যাতায়াতের কারণ</label>
         <div class="suggest">
           <input id="purposeInput" autocomplete="off" placeholder="নিজে লিখুন — যেমন: ২০২৩ সনের সনদ বিতরণ">
@@ -630,7 +636,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-23-cte-36';
+var APP_VERSION = '2026-12-23-cte-37';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -2081,7 +2087,7 @@ function openVoucherForm(voucher){
   $('#saveVoucherBtn').textContent = voucher ? 'সেভ করুন' : 'ভাউচার শুরু করুন';
   $('#divisionInput').value = voucher ? (voucher.division || '') : '';
   $('#designationInput').value = voucher ? (voucher.designation || '') : '';
-  $('#regionInput').value = voucher && voucher.region!=='—' ? voucher.region : '';
+  setRegionFromString(voucher && voucher.region!=='—' ? voucher.region : '');
   $('#purposeInput').value = voucher ? (voucher.purpose || '') : '';
   var adv = voucher ? voucherAdvance(voucher) : null;
   $('#advanceInput').value = adv === null ? '' : bn(adv);
@@ -2100,7 +2106,7 @@ function openCopyVoucher(id){
   $('#saveVoucherBtn').textContent = 'কপি করে ভাউচার শুরু করুন';
   $('#divisionInput').value = src.division || '';
   $('#designationInput').value = src.designation || '';
-  $('#regionInput').value = src.region && src.region!=='—' ? src.region : '';
+  setRegionFromString(src.region && src.region!=='—' ? src.region : '');
   $('#purposeInput').value = src.purpose || '';
   $('#advanceInput').value = ''; // নতুন সফরের পাওয়া টাকা আলাদা করে বসাতে হবে
   $('#startDateInput').value = todayStr();
@@ -2117,13 +2123,13 @@ $('#cancelVoucherBtn').addEventListener('click', function(){ editingVoucherId=nu
 $('#saveVoucherBtn').addEventListener('click', function(){
   var division = $('#divisionInput').value.trim().replace(/\s+/g,' ');
   var designation = $('#designationInput').value.trim().replace(/\s+/g,' ');
-  var region = $('#regionInput').value.trim().replace(/\s+/g,' ');
+  var region = collectRegion();
   var purpose = $('#purposeInput').value.trim().replace(/\s+/g,' ');
   var advanceRaw = $('#advanceInput').value.trim();
   var advance = advanceRaw ? parseAmount(advanceRaw) : null;
   var startDate = $('#startDateInput').value;
   if(!validDateStr(startDate)){ showMsg('#voucherMsg','শুরুর তারিখ ঠিক করে বাছুন।'); return; }
-  if(!region){ showMsg('#voucherMsg','বিতরণী অঞ্চল লিখুন। যেমন: খুলনা, বাগেরহাট, সাতক্ষীরা'); return; }
+  if(!region){ showMsg('#voucherMsg','বিতরণী অঞ্চলের জেলা বাছুন বা লিখুন। যেমন: খুলনা, বাগেরহাট'); return; }
   if(!purpose){ showMsg('#voucherMsg','কোন ফরম বিতরণ / যাতায়াতের কারণ লিখুন। যেমন: ২০২৩ সনের সনদ বিতরণ'); return; }
   showMsg('#voucherMsg','');
   if(editingVoucherId){
@@ -2481,30 +2487,46 @@ function placeIndex(){
   PLACE_INDEX = out;
   return out;
 }
+function regionDistrictSet(){
+  var v = currentVoucher();
+  if(!v && typeof viewingVoucherId !== 'undefined' && viewingVoucherId) v = voucherById(viewingVoucherId);
+  var set = {};
+  if(v && v.region && v.region!=='—')
+    parseRegion(v.region).forEach(function(p){
+      var d = districtByName(p);
+      if(d) set[norm(d.name)] = d.name;
+    });
+  return set;
+}
 function placeMatches(query, onFocus){
   var q = norm(query);
   var recent = recentPlaces();
   var custom = (state.customPlaces || []).slice();
-  // ঘরে চাপ দিলে আগের জায়গা আর পরিচিত জায়গা আসবে (এলাকা বাছুন বাদ)।
+  var regionSet = regionDistrictSet();
+  var hasRegion = Object.keys(regionSet).length > 0;
+  // Md cte-37: বিতরণী অঞ্চলের জেলার জায়গা সবার আগে, তারপর বাকি জেলা।
   var exactKnown = q && (recent.some(function(p){ return norm(p)===q; })
     || custom.some(function(p){ return norm(p)===q; })
     || GENERIC_PLACES.some(function(g){ return norm(g)===q; }));
   if(!q || (onFocus && exactKnown)){
     var out = [], seen = {};
-    recent.forEach(function(p){
-      if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:'আগে গেছেন'}); }
-    });
-    custom.forEach(function(p){
-      if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:'আপনার জায়গা'}); }
-    });
-    PLACES.forEach(function(p){
-      if(!seen[norm(p)]){ seen[norm(p)]=1; out.push({name:p, tag:''}); }
-    });
-    return out;
+    function pushFocus(name, tag){
+      if(!seen[norm(name)+'|'+tag]){ seen[norm(name)+'|'+tag]=1; out.push({name:name, tag:tag}); }
+    }
+    if(hasRegion){
+      placeIndex().forEach(function(x){
+        if(x.kind==='থানা' && regionSet[norm(x.district)])
+          pushFocus(x.name, 'থানা · ' + x.district);
+      });
+    }
+    recent.forEach(function(p){ pushFocus(p, 'আগে গেছেন'); });
+    custom.forEach(function(p){ pushFocus(p, 'আপনার জায়গা'); });
+    PLACES.forEach(function(p){ pushFocus(p, ''); });
+    return out.slice(0, 80);
   }
-  // হাতে লিখলে পুরো ডাটাবেজ থেকে খোঁজে: আগের জায়গা আগে, তারপর
-  // সারা দেশের ইউনিয়ন/এলাকা/থানা — ট্যাগে থানা, জেলা থাকবে।
-  var buckets = [[],[],[],[],[]]; // আগে, নিজের, দেশ শুরু, দেশ ভিতরে, বাকি
+  // হাতে লিখলে: বিতরণী জেলার মিল আগে (শুরু, তারপর ভিতরে), তারপর
+  // আগের/নিজের জায়গা, তারপর অন্য জেলার মিল — ট্যাগে থানা, জেলা।
+  var buckets = [[],[],[],[],[],[],[]];
   var seenKey = {};
   function offer(name, tag, bucket){
     var k = norm(name) + '|' + tag;
@@ -2512,27 +2534,29 @@ function placeMatches(query, onFocus){
     seenKey[k] = 1;
     buckets[bucket].push({name:name, tag:tag});
   }
-  recent.forEach(function(p){
-    if(norm(p).indexOf(q)>=0) offer(p, 'আগে গেছেন', 0);
-  });
-  custom.forEach(function(p){
-    if(norm(p).indexOf(q)>=0) offer(p, 'আপনার জায়গা', 1);
-  });
   placeIndex().forEach(function(x){
     var at = x.n.indexOf(q);
     if(at < 0) return;
     var tag = x.kind==='থানা'
       ? 'থানা · ' + x.district
       : x.kind + ' · ' + x.thana + ', ' + x.district;
-    offer(x.name, tag, at===0 ? 2 : 3);
+    if(regionSet[norm(x.district)]) offer(x.name, tag, at===0 ? 0 : 1);
+    else offer(x.name, tag, at===0 ? 4 : 5);
+  });
+  recent.forEach(function(p){
+    if(norm(p).indexOf(q)>=0) offer(p, 'আগে গেছেন', 2);
+  });
+  custom.forEach(function(p){
+    if(norm(p).indexOf(q)>=0) offer(p, 'আপনার জায়গা', 3);
   });
   (state.areaCache || []).forEach(function(r){
     if(!r.place || norm(r.place).indexOf(q)<0) return;
     if(norm(r.place)===norm(r.thana)) return;
-    offer(r.place, 'আপনার এলাকা · ' + r.thana + ', ' + r.district, 4);
+    offer(r.place, 'আপনার এলাকা · ' + r.thana + ', ' + r.district,
+      regionSet[norm(r.district)] ? 1 : 6);
   });
   PLACES.forEach(function(p){
-    if(norm(p).indexOf(q)>=0) offer(p, '', 4);
+    if(norm(p).indexOf(q)>=0) offer(p, '', 6);
   });
   var aliasHit = ALIASES[q.replace(/[^a-z]/g,'')];
   var result = [];
@@ -2541,13 +2565,137 @@ function placeMatches(query, onFocus){
     result.unshift({name:aliasHit, tag:''});
   return result.slice(0, 40);
 }
+// ---------- বিতরণী অঞ্চল: জেলা একাধিক (Md cte-37) ----------
+// অঞ্চল আসে জেলা থেকে; একাধিক জেলা চিপ হিসেবে বাছা যায়, সংরক্ষণ
+// আগের মতোই কমা-জোড়া লেখায় (Sheet/PDF/home অপরিবর্তিত)।
+var DISTRICT_LIST = [];
+Object.keys(EMBEDDED_AREAS).forEach(function(div){
+  Object.keys(EMBEDDED_AREAS[div]).forEach(function(dist){
+    DISTRICT_LIST.push({name:dist, division:div});
+  });
+});
+function districtByName(name){
+  var n = norm(name);
+  for(var i=0;i<DISTRICT_LIST.length;i++)
+    if(norm(DISTRICT_LIST[i].name)===n) return DISTRICT_LIST[i];
+  return null;
+}
+function parseRegion(str){
+  var out = [], seen = {};
+  String(str||'').split(/[,،;]/).forEach(function(part){
+    part = part.trim().replace(/\s+/g,' ');
+    if(!part || part==='—') return;
+    var d = districtByName(part);
+    var name = d ? d.name : part;
+    if(seen[norm(name)]) return;
+    seen[norm(name)] = 1;
+    out.push(name);
+  });
+  return out;
+}
+var regionChips = [];
+function renderRegionChips(){
+  var box = $('#regionChips');
+  if(!box) return;
+  box.innerHTML = regionChips.map(function(name, i){
+    return '<span class="region-chip">'+esc(name)
+      + '<button type="button" data-region-remove="'+i+'" aria-label="বাদ দিন">×</button></span>';
+  }).join('');
+  $$('[data-region-remove]', box).forEach(function(b){
+    b.addEventListener('click', function(){
+      regionChips.splice(Number(b.dataset.regionRemove), 1);
+      renderRegionChips();
+      $('#regionInput').focus();
+    });
+  });
+}
+function addRegionChip(name){
+  parseRegion(name).forEach(function(p){
+    if(!regionChips.some(function(c){ return norm(c)===norm(p); }))
+      regionChips.push(p);
+  });
+  renderRegionChips();
+}
+function setRegionFromString(str){
+  regionChips = parseRegion(str);
+  var input = $('#regionInput');
+  if(input) input.value = '';
+  renderRegionChips();
+}
+function collectRegion(){
+  var parts = regionChips.slice();
+  parseRegion($('#regionInput').value).forEach(function(p){
+    if(!parts.some(function(c){ return norm(c)===norm(p); })) parts.push(p);
+  });
+  return parts.join(', ');
+}
 function regionMatches(query){
   var q = norm(query);
-  var mine = [];
-  myVouchers().forEach(function(v){ if(v.region && v.region!=='—' && mine.indexOf(v.region)<0) mine.push(v.region); });
-  var pool = mine.concat(REGIONS.filter(function(r){ return mine.indexOf(r)<0; }));
-  return pool.filter(function(r){ return !q || norm(r).indexOf(q)>=0; })
-    .slice(0,8).map(function(r){ return {name:r, tag: mine.indexOf(r)>=0 ? 'আগের অঞ্চল' : ''}; });
+  var out = [];
+  if(!q){
+    var seenCombo = {};
+    myVouchers().forEach(function(v){
+      if(v.region && v.region!=='—' && !seenCombo[v.region]){
+        seenCombo[v.region] = 1;
+        out.push({name:v.region, tag:'আগের অঞ্চল', combo:true});
+      }
+    });
+    out = out.slice(0, 4);
+  }
+  DISTRICT_LIST.forEach(function(d){
+    if(regionChips.some(function(c){ return norm(c)===norm(d.name); })) return;
+    if(q && norm(d.name).indexOf(q)<0 && norm(d.division).indexOf(q)<0) return;
+    out.push({name:d.name, tag:d.division + ' বিভাগ'});
+  });
+  out.sort(function(a,b){
+    var aq = q && norm(a.name).indexOf(q)===0 ? 0 : 1;
+    var bq = q && norm(b.name).indexOf(q)===0 ? 0 : 1;
+    return aq - bq;
+  });
+  return out;
+}
+function attachRegionSuggest(){
+  var input = $('#regionInput'), listEl = $('#regionSuggest');
+  if(!input || !listEl) return;
+  function render(){
+    var items = regionMatches(input.value);
+    if(!items.length){ listEl.classList.remove('show'); listEl.innerHTML=''; return; }
+    listEl.innerHTML = items.map(function(it){
+      return '<button type="button" data-val="'+esc(it.name)+'">'+esc(it.name)
+        + (it.tag ? '<span class="tag">'+esc(it.tag)+'</span>' : '') + '</button>';
+    }).join('');
+    $$('.suggest-list').forEach(function(el){ if(el!==listEl) el.classList.remove('show'); });
+    listEl.classList.add('show');
+    $$('button', listEl).forEach(function(b){
+      b.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
+      b.addEventListener('click', function(){
+        addRegionChip(b.dataset.val);
+        input.value = '';
+        render();
+        input.focus();
+      });
+    });
+  }
+  input.addEventListener('focus', render);
+  input.addEventListener('click', render);
+  input.addEventListener('input', function(){
+    if(/[,،;]$/.test(input.value)){
+      addRegionChip(input.value.replace(/[,،;]+$/,''));
+      input.value = '';
+    }
+    render();
+  });
+  input.addEventListener('keydown', function(ev){
+    if(ev.key==='Enter' && input.value.trim()){
+      ev.preventDefault();
+      addRegionChip(input.value);
+      input.value = '';
+      render();
+    }
+  });
+  input.addEventListener('blur', function(){
+    setTimeout(function(){ listEl.classList.remove('show'); }, 180);
+  });
 }
 function attachSuggest(input, listEl, getItems){
   var suppressUntil = 0;
@@ -2584,7 +2732,7 @@ function nameMatches(query){
 }
 attachSuggest($('#fromInput'), $('#fromSuggest'), placeMatches);
 attachSuggest($('#toInput'), $('#toSuggest'), placeMatches);
-attachSuggest($('#regionInput'), $('#regionSuggest'), regionMatches);
+attachRegionSuggest();
 function voucherFieldMatches(field){
   return function(query){
     var q = norm(query); var out = [];
@@ -3665,6 +3813,9 @@ window.__cte = {
   sortEntries: sortEntries,
   areaHierarchy: areaHierarchy,
   placeMatches: placeMatches,
+  parseRegion: parseRegion,
+  regionDistrictSet: regionDistrictSet,
+  districtCount: function(){ return DISTRICT_LIST.length; },
   fetchAreas: fetchAreas
 };
 })();
