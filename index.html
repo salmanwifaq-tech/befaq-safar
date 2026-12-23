@@ -182,10 +182,11 @@ body.reordering{overscroll-behavior:none}
 .suggest-list button:last-child{border-bottom:0}
 .suggest-list button:active{background:var(--green-soft)}
 .suggest-list .tag{font-size:12px;color:var(--muted);margin-left:8px}
-.region-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
-.region-chips:empty{display:none}
-.region-chip{display:inline-flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--green-dark);border:1px solid var(--border);border-radius:999px;padding:4px 4px 4px 14px;font-size:16px;font-weight:700;min-height:40px}
-.region-chip button{border:0;background:#fff;color:#b3261e;width:40px;height:40px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;flex:none}
+.region-row{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
+.region-row .suggest{flex:1 1 auto;min-width:0}
+.region-remove{border:1px solid var(--border);background:#fff;color:#b3261e;width:44px;height:48px;border-radius:12px;font-size:18px;line-height:1;cursor:pointer;flex:none}
+.add-region-btn{display:inline-flex;align-items:center;gap:6px;border:1.5px dashed #b9d2c4;background:transparent;color:var(--green);border-radius:12px;padding:9px 14px;cursor:pointer;font-size:15px;font-weight:700;min-height:44px;margin:0 0 4px}
+.add-region-btn:active{background:var(--green-soft)}
 .row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .row>*{min-width:0;overflow-wrap:anywhere}
 .row:last-child{border-bottom:0}
@@ -429,12 +430,9 @@ nav button.on{color:var(--green);font-weight:800}
           <div class="suggest-list" id="designationSuggest"></div>
         </div>
         <label for="regionInput">বিতরণী অঞ্চল (জেলা)</label>
-        <div class="region-chips" id="regionChips"></div>
-        <div class="suggest">
-          <input id="regionInput" autocomplete="off" placeholder="জেলা বাছুন বা লিখুন — একাধিকও হবে">
-          <div class="suggest-list" id="regionSuggest"></div>
-        </div>
-        <div class="hint">তালিকা থেকে জেলা চাপ দিলে যোগ হবে। একাধিক জেলা হলে একে একে সবগুলো বাছুন; বাদ দিতে নামের পাশের × চাপুন। নিজে লিখলেও চলবে।</div>
+        <div id="regionRows"></div>
+        <button type="button" class="add-region-btn" id="addRegionBtn">＋ আরো যুক্ত করুন</button>
+        <div class="hint">তালিকা থেকে জেলা বাছার পরও লেখাটা বদলানো বা বাড়ানো যাবে — যেমন: খুলনা সদর। আরো অঞ্চল থাকলে পাশের “＋ আরো যুক্ত করুন” চাপুন। বাদ দিতে পাশের × চাপুন। নিজে লিখলেও চলবে।</div>
         <label for="purposeInput">কোন ফরম বিতরণ / যাতায়াতের কারণ</label>
         <div class="suggest">
           <input id="purposeInput" autocomplete="off" placeholder="নিজে লিখুন — যেমন: ২০২৩ সনের সনদ বিতরণ">
@@ -636,7 +634,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-23-cte-37';
+var APP_VERSION = '2026-12-23-cte-38';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -2494,7 +2492,12 @@ function regionDistrictSet(){
   if(v && v.region && v.region!=='—')
     parseRegion(v.region).forEach(function(p){
       var d = districtByName(p);
-      if(d) set[norm(d.name)] = d.name;
+      if(d){ set[norm(d.name)] = d.name; return; }
+      // Md cte-38: এডিট করা লেখায় (খুলনা সদর) জেলার নাম থাকলেও চিনবে।
+      DISTRICT_LIST.slice().sort(function(a,b){ return b.name.length-a.name.length; })
+        .forEach(function(dd){
+          if(norm(p).indexOf(norm(dd.name))>=0) set[norm(dd.name)] = dd.name;
+        });
     });
   return set;
 }
@@ -2565,8 +2568,8 @@ function placeMatches(query, onFocus){
     result.unshift({name:aliasHit, tag:''});
   return result.slice(0, 40);
 }
-// ---------- বিতরণী অঞ্চল: জেলা একাধিক (Md cte-37) ----------
-// অঞ্চল আসে জেলা থেকে; একাধিক জেলা চিপ হিসেবে বাছা যায়, সংরক্ষণ
+// ---------- বিতরণী অঞ্চল: জেলা একাধিক (Md cte-37/38) ----------
+// অঞ্চল আসে জেলা থেকে; একাধিক অঞ্চল এডিটযোগ্য ঘরে বাছা যায়, সংরক্ষণ
 // আগের মতোই কমা-জোড়া লেখায় (Sheet/PDF/home অপরিবর্তিত)।
 var DISTRICT_LIST = [];
 Object.keys(EMBEDDED_AREAS).forEach(function(div){
@@ -2593,44 +2596,54 @@ function parseRegion(str){
   });
   return out;
 }
-var regionChips = [];
-function renderRegionChips(){
-  var box = $('#regionChips');
-  if(!box) return;
-  box.innerHTML = regionChips.map(function(name, i){
-    return '<span class="region-chip">'+esc(name)
-      + '<button type="button" data-region-remove="'+i+'" aria-label="বাদ দিন">×</button></span>';
-  }).join('');
-  $$('[data-region-remove]', box).forEach(function(b){
-    b.addEventListener('click', function(){
-      regionChips.splice(Number(b.dataset.regionRemove), 1);
-      renderRegionChips();
-      $('#regionInput').focus();
-    });
+// Md cte-38: প্রতিটা অঞ্চল এডিটযোগ্য টেক্সট ঘর; সাজেশন থেকে জেলা
+// বাছার পরও লেখা বদলানো/বাড়ানো যায়। “＋ আরো যুক্ত করুন” চাপলে
+// নতুন ঘর আসে (আবার জেলার সাজেশনসহ)। সংরক্ষণ কমা-জোড়া লেখায়।
+function regionInputs(){ return $$('.region-input'); }
+function createRegionRow(value, first){
+  var row = document.createElement('div');
+  row.className = 'region-row';
+  row.innerHTML = '<div class="suggest">'
+    + '<input class="region-input" autocomplete="off" placeholder="জেলা বাছুন বা লিখুন"'
+    + (first ? ' id="regionInput"' : '') + '>'
+    + '<div class="suggest-list"' + (first ? ' id="regionSuggest"' : '') + '></div></div>'
+    + '<button type="button" class="region-remove" data-region-remove aria-label="এই অঞ্চল বাদ দিন">×</button>';
+  var input = row.querySelector('.region-input');
+  input.value = value || '';
+  row.querySelector('[data-region-remove]').addEventListener('click', function(){
+    var rows = $$('.region-row');
+    if(rows.length <= 1){ input.value=''; input.focus(); return; }
+    row.remove();
+    var firstInput = $('#regionInput');
+    if(firstInput) firstInput.focus();
   });
+  attachRegionSuggestTo(input, row.querySelector('.suggest-list'));
+  return row;
 }
-function addRegionChip(name){
-  parseRegion(name).forEach(function(p){
-    if(!regionChips.some(function(c){ return norm(c)===norm(p); }))
-      regionChips.push(p);
+function renderRegionRows(values){
+  var box = $('#regionRows');
+  if(!box) return;
+  box.innerHTML = '';
+  (values && values.length ? values : ['']).forEach(function(v, i){
+    box.appendChild(createRegionRow(v, i===0));
   });
-  renderRegionChips();
 }
 function setRegionFromString(str){
-  regionChips = parseRegion(str);
-  var input = $('#regionInput');
-  if(input) input.value = '';
-  renderRegionChips();
+  renderRegionRows(parseRegion(str));
 }
 function collectRegion(){
-  var parts = regionChips.slice();
-  parseRegion($('#regionInput').value).forEach(function(p){
-    if(!parts.some(function(c){ return norm(c)===norm(p); })) parts.push(p);
+  var parts = [];
+  regionInputs().forEach(function(input){
+    parseRegion(input.value).forEach(function(part){
+      if(!parts.some(function(c){ return norm(c)===norm(part); })) parts.push(part);
+    });
   });
   return parts.join(', ');
 }
-function regionMatches(query){
+function regionMatches(query, currentInput){
   var q = norm(query);
+  var others = regionInputs().filter(function(i){ return i!==currentInput; })
+    .map(function(i){ return norm(i.value.trim()); });
   var out = [];
   if(!q){
     var seenCombo = {};
@@ -2643,7 +2656,7 @@ function regionMatches(query){
     out = out.slice(0, 4);
   }
   DISTRICT_LIST.forEach(function(d){
-    if(regionChips.some(function(c){ return norm(c)===norm(d.name); })) return;
+    if(others.indexOf(norm(d.name))>=0) return;
     if(q && norm(d.name).indexOf(q)<0 && norm(d.division).indexOf(q)<0) return;
     out.push({name:d.name, tag:d.division + ' বিভাগ'});
   });
@@ -2654,14 +2667,17 @@ function regionMatches(query){
   });
   return out;
 }
-function attachRegionSuggest(){
-  var input = $('#regionInput'), listEl = $('#regionSuggest');
-  if(!input || !listEl) return;
+function attachRegionSuggestTo(input, listEl){
+  var suppressUntil = 0;
   function render(){
-    var items = regionMatches(input.value);
+    if(Date.now() < suppressUntil){ listEl.classList.remove('show'); return; }
+    var items = regionMatches(input.value, input);
+    // হুবহু জেলার নাম বসে থাকলে তালিকা আবার খুলবে না — লেখা এডিট করা যাবে।
+    if(items.length===1 && norm(items[0].name)===norm(input.value.trim()))
+      items = [];
     if(!items.length){ listEl.classList.remove('show'); listEl.innerHTML=''; return; }
     listEl.innerHTML = items.map(function(it){
-      return '<button type="button" data-val="'+esc(it.name)+'">'+esc(it.name)
+      return '<button type="button" data-val="'+esc(it.name)+'" data-combo="'+(it.combo?'1':'')+'">'+esc(it.name)
         + (it.tag ? '<span class="tag">'+esc(it.tag)+'</span>' : '') + '</button>';
     }).join('');
     $$('.suggest-list').forEach(function(el){ if(el!==listEl) el.classList.remove('show'); });
@@ -2669,32 +2685,39 @@ function attachRegionSuggest(){
     $$('button', listEl).forEach(function(b){
       b.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
       b.addEventListener('click', function(){
-        addRegionChip(b.dataset.val);
-        input.value = '';
-        render();
+        if(b.dataset.combo){
+          // আগের পুরো অঞ্চল: প্রতিটা অংশ আলাদা এডিটযোগ্য ঘরে বসবে।
+          renderRegionRows(parseRegion(b.dataset.val));
+          var fi = $('#regionInput'); if(fi) fi.focus();
+          return;
+        }
+        // বাছা জেলা ঘরেই বসে — পরে টেক্সট এডিট/বাড়ানো যাবে।
+        input.value = b.dataset.val;
+        listEl.classList.remove('show');
+        suppressUntil = Date.now() + 400;
         input.focus();
+        try{ input.setSelectionRange(input.value.length, input.value.length); }catch(e){}
       });
     });
   }
   input.addEventListener('focus', render);
   input.addEventListener('click', render);
-  input.addEventListener('input', function(){
-    if(/[,،;]$/.test(input.value)){
-      addRegionChip(input.value.replace(/[,،;]+$/,''));
-      input.value = '';
-    }
-    render();
-  });
+  input.addEventListener('input', render);
   input.addEventListener('keydown', function(ev){
-    if(ev.key==='Enter' && input.value.trim()){
-      ev.preventDefault();
-      addRegionChip(input.value);
-      input.value = '';
-      render();
-    }
+    if(ev.key==='Enter'){ ev.preventDefault(); listEl.classList.remove('show'); }
   });
   input.addEventListener('blur', function(){
     setTimeout(function(){ listEl.classList.remove('show'); }, 180);
+  });
+}
+function attachRegionSuggest(){
+  renderRegionRows(['']);
+  var addBtn = $('#addRegionBtn');
+  if(addBtn) addBtn.addEventListener('click', function(){
+    var box = $('#regionRows');
+    var row = createRegionRow('', false);
+    box.appendChild(row);
+    row.querySelector('.region-input').focus();
   });
 }
 function attachSuggest(input, listEl, getItems){
