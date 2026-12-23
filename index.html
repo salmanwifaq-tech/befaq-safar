@@ -619,7 +619,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-23-cte-32';
+var APP_VERSION = '2026-12-23-cte-33';
 var CODE_EXPECTED_VERSION = '2026-12-22-cte-20';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -3507,16 +3507,17 @@ function voucherPageHtml(voucher, page, pageNo, totalPages){
     html += '<tr class="bf"><td colspan="4" class="bflabel">(পূর্ববর্তী পাতা হতে আনীত যোগফল -B/F)</td>'
       + '<td class="amt">' + bn(page.broughtForward) + '</td></tr>';
   }
-  // date cells merged by date within the page
-  var spans = {};
-  page.entries.forEach(function(e){ spans[e.date] = (spans[e.date]||0) + 1; });
-  var seen = {};
-  page.entries.forEach(function(e){
+  // তারিখের ঘর শুধু পাশাপাশি একই তারিখের ব্লক জুড়ে মিশবে।
+  // মাঝে অন্য তারিখ বসালে একই তারিখ আবার এলে নতুন ব্লক — আগের
+  // ব্লকের rowspan টেনে নিলে বাকি কলাম সরে গিয়ে ফরম্যাট ভাঙে।
+  page.entries.forEach(function(e, idx){
     html += '<tr>';
-    if(!seen[e.date]){
-      seen[e.date] = 1;
+    if(idx === 0 || page.entries[idx-1].date !== e.date){
+      var span = 1;
+      while(idx + span < page.entries.length
+            && page.entries[idx+span].date === e.date) span++;
       var d = parseDate(e.date);
-      html += '<td class="datecell" rowspan="' + spans[e.date] + '">'
+      html += '<td class="datecell" rowspan="' + span + '">'
         + esc(hijriShort(e.date)) + '<br>' + esc(d ? BN_DAYS[d.getDay()] : '') + '</td>';
     }
     if(e.type==='travel'){
