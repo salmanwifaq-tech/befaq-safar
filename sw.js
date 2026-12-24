@@ -1,5 +1,5 @@
 // BEFAQ SAFAR — offline shell
-var CACHE = 'cte-shell-2026-12-24-cte-40';
+var CACHE = 'cte-shell-2026-12-24-cte-41';
 var FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -18,8 +18,13 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   // Never cache sync calls to Google.
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // পেজ খোলার সময় পুরনো ক্যাশ থেকে পুরনো সংস্করণ আসবে না:
+  // navigation সবসময় নেটওয়ার্ক থেকে নতুন করে আনা হয়।
+  var req = e.request.mode === 'navigate'
+    ? new Request(e.request.url, { cache: 'no-store' })
+    : e.request;
   e.respondWith(
-    fetch(e.request).then(function (res) {
+    fetch(req).then(function (res) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
       return res;

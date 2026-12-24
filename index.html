@@ -351,7 +351,6 @@ nav button.on{color:var(--green);font-weight:800}
       </div>
       <button type="button" data-menu="vehicles">যানবাহন সাজান</button>
       <button type="button" data-menu="name">নাম ও ফোন বদল</button>
-      <button type="button" data-menu="pin">পিন সেট / বদল / বাদ</button>
       <button type="button" data-menu="setup">অ্যাপের তথ্য ও কর্মীদের লিংক</button>
     </nav>
     <div class="drawer-foot">
@@ -376,7 +375,7 @@ nav button.on{color:var(--green);font-weight:800}
         </div>
         <label for="phoneInput">ফোন নম্বর</label>
         <input id="phoneInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="যেমন: 01712345678">
-        <div class="hint">প্রতিবার একই নাম ও একই ফোন নম্বর ব্যবহার করুন, তাহলে সব হিসাব এক জায়গায় থাকবে। পিন বসানো থাকলে এরপর পিনও চাইবে।</div>
+        <div class="hint">প্রতিবার একই নাম ও একই ফোন নম্বর ব্যবহার করুন, তাহলে সব হিসাব এক জায়গায় থাকবে।</div>
         <div id="knownNamesWrap" style="display:none">
           <div class="section">আগের নাম</div>
           <div class="chips" id="knownNames"></div>
@@ -603,64 +602,12 @@ nav button.on{color:var(--green);font-weight:800}
       <div id="reportResult"></div>
     </section>
 
-    <!-- পিন (ঐচ্ছিক) -->
-    <section class="screen" data-screen="pin">
-      <div class="card">
-        <div class="section" style="margin-top:0">পিন</div>
-        <p class="hint" style="margin-top:0" id="pinStatus">পিন বসানো বাধ্যতামূলক নয়। চাইলে ৪ থেকে ৬ সংখ্যার পিন বসাতে পারবেন — তখন নাম ও ফোনের পর পিন ছাড়া হিসাব আসবে না। চাইলে যেকোনো সময় বাদও দেওয়া যাবে।</p>
-        <div id="pinOldWrap" style="display:none">
-          <label for="pinOld">বর্তমান পিন</label>
-          <input id="pinOld" class="pin-input" type="password" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="current-password" placeholder="বর্তমান পিন">
-        </div>
-        <label for="pinNew" id="pinNewLabel">নতুন পিন (৪–৬ সংখ্যা)</label>
-        <input id="pinNew" class="pin-input" type="password" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="new-password" placeholder="যেমন: 1234">
-        <label for="pinConfirm">আবার নতুন পিন লিখুন</label>
-        <input id="pinConfirm" class="pin-input" type="password" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="new-password" placeholder="আবার লিখুন">
-        <button type="button" class="bigbtn green save" id="pinSaveBtn">পিন সেট করুন</button>
-        <button type="button" class="bigbtn dangerbtn" id="pinRemoveBtn" style="margin-top:10px;display:none">পিন বাদ দিন</button>
-        <button type="button" class="bigbtn outline" id="pinForgotBtn" style="margin-top:10px">পিন ভুলে গেছেন?</button>
-        <button type="button" class="bigbtn outline" id="pinBackBtn" style="margin-top:10px">হোমে ফিরে যান</button>
-        <div class="msg" id="pinMsg"></div>
-      </div>
-    </section>
-
-    <!-- পিন দিয়ে ঢুকুন / রিসেট -->
-    <section class="screen" data-screen="pinGate">
-      <div class="welcome">
-        <div class="mark">য</div>
-        <h2 id="pinGateTitle">পিন দিন</h2>
-        <p id="pinGateIntro">আপনার হিসাবে পিন বসানো আছে।<br>পিন দিলেই হিসাব আসবে।</p>
-      </div>
-      <div class="card" id="pinGateCard">
-        <label for="pinGateInput">পিন</label>
-        <input id="pinGateInput" class="pin-input" type="password" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="current-password" placeholder="পিন লিখুন">
-        <button type="button" class="bigbtn green save" id="pinGateBtn">ঢুকুন</button>
-        <button type="button" class="bigbtn outline" id="pinGateForgotBtn" style="margin-top:10px">পিন ভুলে গেছেন?</button>
-        <button type="button" class="bigbtn outline" id="pinGateOtherBtn" style="margin-top:10px">অন্য নামে ঢুকুন</button>
-        <div class="msg" id="pinGateMsg"></div>
-      </div>
-      <div class="card" id="pinResetCard" style="display:none">
-        <div class="section" style="margin-top:0">মোবাইল নম্বর দিয়ে পিন রিসেট</div>
-        <p class="hint" style="margin-top:0">আপনার মোবাইল নম্বরটা দিন, তারপর নতুন পিন বসান। নম্বর মিললেই নতুন পিন বসবে।</p>
-        <div class="hint" id="pinResetWho"></div>
-        <label for="pinResetPhone">মোবাইল নম্বর</label>
-        <input id="pinResetPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="যেমন: 01712345678">
-        <label for="pinResetNew">নতুন পিন (৪–৬ সংখ্যা)</label>
-        <input id="pinResetNew" class="pin-input" type="password" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="new-password" placeholder="যেমন: 1234">
-        <label for="pinResetConfirm">আবার নতুন পিন লিখুন</label>
-        <input id="pinResetConfirm" class="pin-input" type="password" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="new-password" placeholder="আবার লিখুন">
-        <button type="button" class="bigbtn green save" id="pinResetBtn">নতুন পিন বসান</button>
-        <button type="button" class="bigbtn outline" id="pinResetBackBtn" style="margin-top:10px">ফিরে যান</button>
-        <div class="msg" id="pinResetMsg"></div>
-      </div>
-    </section>
-
     <!-- তথ্য / কর্মীদের লিংক -->
     <section class="screen" data-screen="setup">
       <div class="card">
         <div class="section" style="margin-top:0">অ্যাপের তথ্য</div>
         <p class="hint" style="margin-top:0">কর্মীরা এই অ্যাপের লিংক খুলে নিজের নাম ও ফোন নম্বর লিখবে। আর কিছু লিখতে হবে না।</p>
-        <p class="hint"><b>সাবধান:</b> লিংকটা শুধু কর্মীদের দিন, বাইরে ছড়াবেন না। কারো নাম ও ফোন নম্বর জানা থাকলে সেই নামের হিসাব দেখা যেতে পারে। চাইলে মেনু থেকে পিন বসিয়ে নিতে পারবেন।</p>
+        <p class="hint"><b>সাবধান:</b> লিংকটা শুধু কর্মীদের দিন, বাইরে ছড়াবেন না। কারো নাম ও ফোন নম্বর জানা থাকলে সেই নামের হিসাব দেখা যেতে পারে।</p>
         <label for="workerLink">কর্মীদের লিংক</label>
         <input id="workerLink" readonly autocomplete="off">
         <button type="button" class="bigbtn green save" id="copyWorkerLinkBtn">লিংক কপি করুন</button>
@@ -687,8 +634,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-24-cte-40';
-var CODE_EXPECTED_VERSION = '2026-12-24-cte-40';
+var APP_VERSION = '2026-12-24-cte-41';
+var CODE_EXPECTED_VERSION = '2026-12-24-cte-41';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য'];
@@ -729,7 +676,7 @@ var ALIASES = {'dhaka':'ঢাকা অফিস','sayedabad':'সায়ে�
 function defaultState(){
   return { name:'', phone:'', knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
            settings:{endpointUrl:''}, codeVersion:'', lastSyncAt:'', lastSyncError:'',
-           pendingRegister:false, pin:'', pinSet:false, lastVehicle:'রিকশা', vehicles:null,
+           pendingRegister:false, lastVehicle:'রিকশা', vehicles:null,
            area:null, areaCache:null, pendingPlaces:[], customPlaces:[] };
 }
 function normIdentityName(name){
@@ -753,8 +700,7 @@ function normalizeBucket(b){
   out.name = normIdentityName(out.name);
   out.phone = typeof out.phone === 'string' ? normPhone(out.phone) : '';
   out.knownNames = out.name ? [out.name] : [];
-  out.pin = typeof out.pin === 'string' ? out.pin.replace(/\D/g,'') : '';
-  out.pinSet = !!out.pinSet;
+  delete out.pin; delete out.pinSet;
   if(!out.settings || typeof out.settings!=='object') out.settings = {endpointUrl:''};
   if(!out.area || typeof out.area!=='object') out.area = null;
   if(out.area){
@@ -1015,15 +961,14 @@ document.addEventListener('input', function(ev){
   var el = ev.target;
   if(!el || !el.id) return;
   var isAmount = !!AMOUNT_FIELD_IDS[el.id];
-  var isPin = el.classList && el.classList.contains('pin-input');
-  if(!isAmount && !isPin && el.id !== 'phoneInput' && el.id !== 'pinResetPhone') return;
+  if(!isAmount && el.id !== 'phoneInput') return;
   var raw = String(el.value || '');
-  var clean = (isAmount || isPin)
+  var clean = isAmount
     ? raw.replace(/[^0-9\u09E6-\u09EF]/g, '')
     : raw.replace(/[^0-9\u09E6-\u09EF+]/g, '').replace(/(?!^)\+/g, '');
   if(clean === raw) return;
   var caret = (typeof el.selectionStart === 'number') ? el.selectionStart : raw.length;
-  var keptBefore = raw.slice(0, caret).replace((isAmount || isPin) ? /[^0-9\u09E6-\u09EF]/g : /[^0-9\u09E6-\u09EF+]/g, '').length;
+  var keptBefore = raw.slice(0, caret).replace(isAmount ? /[^0-9\u09E6-\u09EF]/g : /[^0-9\u09E6-\u09EF+]/g, '').length;
   el.value = clean;
   try{ el.setSelectionRange(keptBefore, keptBefore); }catch(e){}
 }, true);
@@ -1636,7 +1581,7 @@ function go(screen){
   if(screen!=='voucherView' && screen!=='home') advanceReturnHome = false;
   if(screen!=='voucherView') reorderMode = false;
   var hb = $('#homeBtn');
-  if(hb) hb.style.display = (screen!=='home' && screen!=='pinGate' && state.name && state.phone) ? '' : 'none';
+  if(hb) hb.style.display = (screen!=='home' && state.name && state.phone) ? '' : 'none';
   window.scrollTo(0,0);
 }
 // ---------- header / sync bar ----------
@@ -1923,7 +1868,6 @@ function closeDrawer(){
 // যেকোনো পর্দা থেকে এক ক্লিকে প্রথম পৃষ্ঠা। হোমের লেখা খসড়া থাকে (ফর্ম আবার তৈরি হয় না)।
 function goHome(){
   if(!state.name || !state.phone){ go('name'); return; }
-  if(state.pinSet && !state.pin){ showPinGate(); return; }
   closeDrawer();
   $$('.suggest-list').forEach(function(el){ el.classList.remove('show'); });
   renderHome();
@@ -1975,8 +1919,6 @@ $$('#drawerNav button[data-menu]').forEach(function(btn){
       renderReportHead(); go('report');
     } else if(action==='name'){
       openNameScreen();
-    } else if(action==='pin'){
-      openPinScreen();
     } else if(action==='setup'){
       openSetup();
     }
@@ -2832,137 +2774,6 @@ attachSuggest($('#nameInput'), $('#nameSuggest'), nameMatches);
 attachSuggest($('#reportName'), $('#reportNameSuggest'), nameMatches);
 
 
-// ---------- ঐচ্ছিক পিন (cte-40) ----------
-// Md: চাইলে পিন সেট করা যাবে, চাইলে বাদ দেওয়া যাবে, মোবাইল
-// নম্বর দিয়ে রিসেট করা যাবে — জটিল কিছু নয়। পিন না থাকলে
-// আগের মতোই নাম+ফোনে চলবে। পিন এই ফোনে শুধু পাঠানোর জন্য
-// থাকে, কোথাও দেখানো হয় না।
-function normPin(v){ return toEnDigits(v).replace(/\D/g,''); }
-function validPin(v){ return /^\d{4,6}$/.test(normPin(v)); }
-function pinNeeded(){ return !!(state.pinSet && !state.pin); }
-function showPinGate(msg){
-  $('#pinGateCard').style.display = '';
-  $('#pinResetCard').style.display = 'none';
-  $('#pinGateTitle').textContent = 'পিন দিন';
-  $('#pinGateIntro').innerHTML = 'আপনার হিসাবে পিন বসানো আছে।<br>পিন দিলেই হিসাব আসবে।';
-  $('#pinGateInput').value = '';
-  showMsg('#pinGateMsg', msg || '');
-  go('pinGate');
-}
-function showPinReset(){
-  $('#pinGateCard').style.display = 'none';
-  $('#pinResetCard').style.display = '';
-  $('#pinGateTitle').textContent = 'পিন রিসেট';
-  $('#pinGateIntro').innerHTML = 'মোবাইল নম্বর দিয়ে নতুন পিন বসান।';
-  $('#pinResetWho').textContent = state.name ? ('নাম: ' + state.name) : '';
-  $('#pinResetPhone').value = '';
-  $('#pinResetNew').value = ''; $('#pinResetConfirm').value = '';
-  showMsg('#pinResetMsg','');
-  go('pinGate');
-}
-function openPinScreen(){
-  $('#pinOld').value = ''; $('#pinNew').value = ''; $('#pinConfirm').value = '';
-  showMsg('#pinMsg','');
-  renderPinScreen();
-  go('pin');
-}
-function renderPinScreen(){
-  var has = !!state.pinSet;
-  $('#pinStatus').textContent = has
-    ? 'আপনার হিসাবে পিন বসানো আছে। বদলাতে বর্তমান পিন আর নতুন পিন দিন। বাদ দিতে বর্তমান পিন দিয়ে “পিন বাদ দিন” চাপুন।'
-    : 'পিন বসানো বাধ্যতামূলক নয়। চাইলে ৪ থেকে ৬ সংখ্যার পিন বসাতে পারবেন — তখন নাম ও ফোনের পর পিন ছাড়া হিসাব আসবে না। চাইলে যেকোনো সময় বাদও দেওয়া যাবে।';
-  $('#pinOldWrap').style.display = has ? '' : 'none';
-  $('#pinRemoveBtn').style.display = has ? '' : 'none';
-  $('#pinSaveBtn').textContent = has ? 'পিন বদল করুন' : 'পিন সেট করুন';
-}
-function afterPinOk(){
-  renderAll();
-  go('home');
-  restoreIdentity().then(function(){ syncNow(false); });
-}
-$('#pinSaveBtn').addEventListener('click', function(){
-  var oldPin = normPin($('#pinOld').value);
-  var newPin = normPin($('#pinNew').value);
-  var confirmPin = normPin($('#pinConfirm').value);
-  if(state.pinSet && !oldPin){ showMsg('#pinMsg','বর্তমান পিন দিন।'); $('#pinOld').focus(); return; }
-  if(!validPin(newPin)){ showMsg('#pinMsg','নতুন পিন ৪ থেকে ৬ সংখ্যার হতে হবে।'); $('#pinNew').focus(); return; }
-  if(newPin !== confirmPin){ showMsg('#pinMsg','দুইবার লেখা পিন মিলছে না। আবার লিখুন।'); $('#pinConfirm').focus(); return; }
-  if(!isConfigured()){ showMsg('#pinMsg','ইন্টারনেট এলে আবার চেষ্টা করুন।'); return; }
-  showMsg('#pinMsg','বসানো হচ্ছে…', true);
-  postToServer({action:'setPin', name:state.name, phone:state.phone,
-    pin: state.pinSet ? oldPin : (state.pin || ''), newPin:newPin})
-  .then(function(data){
-    state.pin = newPin; state.pinSet = true; persist();
-    renderPinScreen();
-    showMsg('#pinMsg','পিন বসানো হয়েছে ✓', true);
-    toast('পিন বসানো হয়েছে');
-    restoreIdentity().then(function(){ syncNow(false); });
-  }).catch(function(err){
-    showMsg('#pinMsg', err && err.code==='pin_wrong' ? 'বর্তমান পিন মিলছে না।'
-      : 'হয়নি — ' + ((err && err.reason) || 'পরে আবার চেষ্টা করুন'));
-  });
-});
-$('#pinRemoveBtn').addEventListener('click', function(){
-  var oldPin = normPin($('#pinOld').value);
-  if(!oldPin){ showMsg('#pinMsg','পিন বাদ দিতে বর্তমান পিন দিন।'); $('#pinOld').focus(); return; }
-  if(!window.confirm('পিন বাদ দেবেন?\nএরপর শুধু নাম ও ফোন নম্বরেই হিসাব আসবে।')) return;
-  if(!isConfigured()){ showMsg('#pinMsg','ইন্টারনেট এলে আবার চেষ্টা করুন।'); return; }
-  showMsg('#pinMsg','বাদ দেওয়া হচ্ছে…', true);
-  postToServer({action:'setPin', name:state.name, phone:state.phone,
-    pin:oldPin, newPin:''})
-  .then(function(){
-    state.pin = ''; state.pinSet = false; persist();
-    $('#pinOld').value = ''; $('#pinNew').value = ''; $('#pinConfirm').value = '';
-    renderPinScreen();
-    showMsg('#pinMsg','পিন বাদ দেওয়া হয়েছে ✓', true);
-    toast('পিন বাদ দেওয়া হয়েছে');
-    syncNow(false);
-  }).catch(function(err){
-    showMsg('#pinMsg', err && err.code==='pin_wrong' ? 'বর্তমান পিন মিলছে না।'
-      : 'হয়নি — ' + ((err && err.reason) || 'পরে আবার চেষ্টা করুন'));
-  });
-});
-$('#pinForgotBtn').addEventListener('click', showPinReset);
-$('#pinBackBtn').addEventListener('click', goHome);
-$('#pinGateForgotBtn').addEventListener('click', showPinReset);
-$('#pinGateOtherBtn').addEventListener('click', openNameScreen);
-$('#pinResetBackBtn').addEventListener('click', function(){
-  if(state.pinSet) showPinGate(); else goHome();
-});
-$('#pinGateBtn').addEventListener('click', function(){
-  var pin = normPin($('#pinGateInput').value);
-  if(!validPin(pin)){ showMsg('#pinGateMsg','পিনটা ঠিক করে লিখুন।'); $('#pinGateInput').focus(); return; }
-  state.pin = pin; persist();
-  showMsg('#pinGateMsg','দেখা হচ্ছে…', true);
-  restoreIdentity().then(function(ok){
-    if(ok){ toast('স্বাগতম, ' + state.name); go('home'); renderAll(); syncNow(false); }
-  });
-});
-$('#pinResetBtn').addEventListener('click', function(){
-  var name = normIdentityName(state.name);
-  var phone = normPhone($('#pinResetPhone').value);
-  var newPin = normPin($('#pinResetNew').value);
-  var confirmPin = normPin($('#pinResetConfirm').value);
-  if(!name){ showMsg('#pinResetMsg','আগে নাম ও ফোন নম্বর দিয়ে ঢুকুন।'); return; }
-  if(!validPhone(phone)){ showMsg('#pinResetMsg','মোবাইল নম্বরটা ঠিক করে লিখুন। যেমন: 01712345678'); $('#pinResetPhone').focus(); return; }
-  if(!validPin(newPin)){ showMsg('#pinResetMsg','নতুন পিন ৪ থেকে ৬ সংখ্যার হতে হবে।'); $('#pinResetNew').focus(); return; }
-  if(newPin !== confirmPin){ showMsg('#pinResetMsg','দুইবার লেখা পিন মিলছে না। আবার লিখুন।'); $('#pinResetConfirm').focus(); return; }
-  if(!isConfigured()){ showMsg('#pinResetMsg','ইন্টারনেট এলে আবার চেষ্টা করুন।'); return; }
-  showMsg('#pinResetMsg','বসানো হচ্ছে…', true);
-  postToServer({action:'resetPin', name:name, phone:phone, newPin:newPin})
-  .then(function(){
-    if(identityKey(name, phone) !== activeKey) switchIdentity(name, phone);
-    state.pin = newPin; state.pinSet = true; state.pendingRegister = false;
-    persist();
-    toast('নতুন পিন বসানো হয়েছে');
-    afterPinOk();
-  }).catch(function(err){
-    showMsg('#pinResetMsg', err && err.code==='identity_mismatch'
-      ? 'ফোন নম্বর মিলছে না। আপনার মোবাইল নম্বরটা ঠিক করে দিন।'
-      : 'হয়নি — ' + ((err && err.reason) || 'পরে আবার চেষ্টা করুন'));
-  });
-});
-
 // ---------- name + phone screen ----------
 // নাম + ফোন নম্বরই কর্মীর পরিচয়। নতুন ফোনে একই নাম+ফোন দিলে
 // আগের ভাউচার ও হিসাব ফিরে আসে (restoreIdentity)।
@@ -3051,32 +2862,15 @@ function mergeRestored(data, bucket){
 function restoreIdentity(){
   if(!isConfigured() || !state.name || !state.phone) return Promise.resolve(false);
   var bucket = state;
-  return postToServer({action:'restore', name: bucket.name, phone: bucket.phone,
-    pin: bucket.pin || ''}).then(function(data){
+  return postToServer({action:'restore', name: bucket.name, phone: bucket.phone}).then(function(data){
     mergeRestored(data, bucket); // মাঝখানে পরিচয় বদলালেও নিজের বাক্সেই যাবে
-    if(typeof data.pinSet === 'boolean'){
-      bucket.pinSet = data.pinSet;
-      if(!data.pinSet) bucket.pin = ''; // Sheet থেকে পিন মুছলে আর লাগবে না
-    }
     bucket.pendingRegister = false;
     bucket.lastSyncError = '';
     persist();
     if(state === bucket) renderAll();
     return true;
   }).catch(function(err){
-    if(err && (err.code === 'pin_required' || err.code === 'pin_wrong')){
-      bucket.pinSet = true;
-      if(err.code === 'pin_wrong') bucket.pin = '';
-      persist();
-      if(state === bucket){
-        if(currentScreen === 'pinGate'){
-          showMsg('#pinGateMsg', err.code === 'pin_wrong'
-            ? 'পিন মিলছে না। আবার লিখুন।' : 'পিন দিন।');
-        } else {
-          showPinGate(err.code === 'pin_wrong' ? 'পিন মিলছে না। আবার লিখুন।' : '');
-        }
-      }
-    } else if(err && err.code === 'identity_mismatch' && state === bucket){
+    if(err && err.code === 'identity_mismatch' && state === bucket){
       toast('নাম বা ফোন নম্বর মিলছে না। আগের নাম ও ফোন নম্বর ঠিক করে দিন।');
     }
     return false;
@@ -3101,8 +2895,7 @@ $('#startBtn').addEventListener('click', function(){
   homeFormFor = '';
   persist();
   renderAll();
-  if(pinNeeded()){ showPinGate(); }
-  else { go('home'); toast('স্বাগতম, ' + name); }
+  go('home'); toast('স্বাগতম, ' + name);
   restoreIdentity().then(function(ok){ if(ok) syncNow(false); });
 });
 
@@ -3446,8 +3239,6 @@ function friendlyError(code, fallback){
   var map = {
     bad_request: 'তথ্যে ভুল আছে',
     identity_mismatch: 'নাম বা ফোন নম্বর মিলছে না',
-    pin_required: 'পিন দিন',
-    pin_wrong: 'পিন মিলছে না',
     server_error: 'একটু সমস্যা হয়েছে — পরে আবার চেষ্টা হবে'
   };
   return map[code] || fallback || 'যোগাযোগ হয়নি — পরে আবার চেষ্টা হবে';
@@ -3469,7 +3260,7 @@ function postToServer(payload){
         throw {reason:'ঠিক উত্তর আসেনি'};
       }
       if(data.version) state.codeVersion = data.version;
-      if(!data.ok) throw {reason: friendlyError(data.error, data.message), code: data.error, pinSet: data.pinSet};
+      if(!data.ok) throw {reason: friendlyError(data.error, data.message), code: data.error};
       return data;
     });
   }).catch(function(err){
@@ -3485,13 +3276,6 @@ function syncNow(manual){
     return normIdentityName(e.name)===bucket.name && e.syncState!=='synced'; });
   var pendingVouchers = bucket.vouchers.filter(function(v){
     return normIdentityName(v.name)===bucket.name && v.syncState!=='synced'; });
-  if(bucket.pinSet && !bucket.pin){
-    if(state === bucket && currentScreen !== 'pinGate' && currentScreen !== 'pin'){
-      showPinGate();
-    }
-    renderSyncBar();
-    return Promise.resolve(false);
-  }
   var hasIdentity = !!(bucket.name && bucket.phone);
   if(!hasIdentity && (pending.length || pendingVouchers.length || bucket.pendingRegister)){
     renderSyncBar(); // পরিচয় ছাড়া কারো হিসাব যাবে না
@@ -3520,7 +3304,7 @@ function syncNow(manual){
   syncing = true; renderSyncBar();
   var payload = {
     action:'sync',
-    identity: { name: bucket.name, phone: bucket.phone || '', pin: bucket.pin || '' },
+    identity: { name: bucket.name, phone: bucket.phone || '' },
     newPlaces: [],
     registerName: bucket.pendingRegister ? bucket.name : '',
     registerPhone: bucket.pendingRegister ? (bucket.phone || '') : '',
@@ -3566,10 +3350,6 @@ function syncNow(manual){
       v.syncState='synced';
     });
     if(data.registered) bucket.pendingRegister = false;
-    if(typeof data.pinSet === 'boolean'){
-      bucket.pinSet = data.pinSet;
-      if(!data.pinSet) bucket.pin = '';
-    }
     if(Array.isArray(data.ackedPlaces)){
       var ackedPlaces = {};
       data.ackedPlaces.forEach(function(k){ ackedPlaces[k] = 1; });
@@ -3585,15 +3365,6 @@ function syncNow(manual){
     return !failCount;
   }).catch(function(err){
     bucket.lastSyncError = err.reason || 'যোগাযোগ হয়নি';
-    if(err && (err.code === 'pin_required' || err.code === 'pin_wrong')){
-      bucket.pinSet = true;
-      if(err.code === 'pin_wrong') bucket.pin = '';
-      // বাকি হিসাব বাক্সেই থাকবে; পিন দিলেই আবার যাবে।
-      if(state===bucket && currentScreen!=='pinGate' && currentScreen!=='pin'){
-        persist(); showPinGate(err.code==='pin_wrong' ? 'পিন মিলছে না। আবার লিখুন।' : '');
-        return false;
-      }
-    }
     persist(); if(state===bucket) renderAll();
     return false;
   }).then(function(r){ syncing=false; renderSyncBar(); return r; });
@@ -3701,7 +3472,7 @@ function showReport(){
     return Promise.resolve(true);
   }
   showMsg('#reportMsg','রিপোর্ট তৈরি হচ্ছে…', true);
-  return postToServer({action:'fetchEntries', name:name, phone:bucket.phone, pin:bucket.pin || '', fromDate:from, toDate:to}).then(function(data){
+  return postToServer({action:'fetchEntries', name:name, phone:bucket.phone, fromDate:from, toDate:to}).then(function(data){
     if(state !== bucket) return false;
     var server = (data.entries||[]).filter(function(e){
       return normIdentityName(e.name)===name;
@@ -3722,13 +3493,6 @@ function showReport(){
     renderReport();
     return true;
   }).catch(function(err){
-    if(err && (err.code === 'pin_required' || err.code === 'pin_wrong')){
-      bucket.pinSet = true;
-      if(err.code === 'pin_wrong') bucket.pin = '';
-      persist();
-      if(state===bucket) showPinGate(err.code==='pin_wrong' ? 'পিন মিলছে না। আবার লিখুন।' : '');
-      return false;
-    }
     reportData = {name:name, from:from, to:to, entries:local, source:'এই ফোনের হিসাব'};
     showMsg('#reportMsg','যোগাযোগ হয়নি। এই ফোনের হিসাব দেখানো হচ্ছে।');
     renderReport();
@@ -4039,7 +3803,7 @@ $('#vehicleSelect').innerHTML = vehicleOptionsHtml(selectedVehicle);
 renderChips($('#foodChips'), FOOD_TYPES, selectedFood, true);
 renderAll();
 if(state.name && state.phone){
-  if(pinNeeded()) showPinGate(); else go('home');
+  go('home');
 } else {
   openNameScreen();
 }
@@ -4050,7 +3814,26 @@ if(isConfigured()){
   } else postToServer({action:'ping'}).then(function(){ persist(); renderAll(); }).catch(function(){});
 }
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-  navigator.serviceWorker.register('sw.js').catch(function(){});
+  // ইনস্টল করা অ্যাপ পেছন থেকে ফিরলে নতুন করে লোড হয় না, তাই
+  // খোলার সময়, ফিরে আসার সময় আর ঘণ্টায় ঘণ্টায় আপডেট খোঁজা হয়।
+  // নতুন সংস্করণ এলে একবার নিজে থেকে রিলোড হয় — হিসাব ও খসড়া
+  // ফোনেই সেভ থাকে, হারায় না।
+  var swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(swReloaded) return;
+    swReloaded = true;
+    try{ persist(); }catch(e){}
+    window.location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    function checkUpdate(){ if(navigator.onLine) reg.update().catch(function(){}); }
+    checkUpdate();
+    document.addEventListener('visibilitychange', function(){
+      if(document.visibilityState === 'visible') checkUpdate();
+    });
+    window.addEventListener('focus', checkUpdate);
+    setInterval(checkUpdate, 60 * 60 * 1000);
+  }).catch(function(){});
 }
 window.__cte = {
   version: APP_VERSION,
@@ -4077,8 +3860,6 @@ window.__cte = {
   regionDistrictSet: regionDistrictSet,
   districtCount: function(){ return DISTRICT_LIST.length; },
   fetchAreas: fetchAreas,
-  openPinScreen: openPinScreen,
-  showPinGate: showPinGate,
   restoreIdentity: restoreIdentity
 };
 })();
