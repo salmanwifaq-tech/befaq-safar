@@ -634,7 +634,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-24-cte-43';
+var APP_VERSION = '2026-12-24-cte-44';
 var CODE_EXPECTED_VERSION = '2026-12-24-cte-43';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -2859,11 +2859,32 @@ function mergeRestored(data, bucket){
   if(bucket === state) homeFormFor = '';
   persist();
 }
+// Sheet থেকে ডাটা মুছে গেলে ফোনের হিসাবই একমাত্র কপি থাকে।
+// restore-এ সার্ভারে না থাকা নিজের ভাউচার/হিসাব আবার pending
+// করা হয়, যাতে পরের sync-এ সব ফিরে যায় (একই আইডি, ডুপ্লিকেট নয়)।
+function requeueMissingFromServer(data, bucket){
+  if(!data || normIdentityName(data.name) !== bucket.name) return 0;
+  var serverV = {}, serverE = {}, n = 0;
+  (data.vouchers || []).forEach(function(v){ serverV[v.id] = 1; });
+  (data.entries || []).forEach(function(e){ serverE[e.id] = 1; });
+  bucket.vouchers.forEach(function(v){
+    if(normIdentityName(v.name) === bucket.name && v.syncState === 'synced' && !serverV[v.id]){
+      v.syncState = 'pending'; n++;
+    }
+  });
+  bucket.entries.forEach(function(e){
+    if(normIdentityName(e.name) === bucket.name && e.syncState === 'synced' && !serverE[e.id]){
+      e.syncState = 'pending'; n++;
+    }
+  });
+  return n;
+}
 function restoreIdentity(){
   if(!isConfigured() || !state.name || !state.phone) return Promise.resolve(false);
   var bucket = state;
   return postToServer({action:'restore', name: bucket.name, phone: bucket.phone}).then(function(data){
     mergeRestored(data, bucket); // মাঝখানে পরিচয় বদলালেও নিজের বাক্সেই যাবে
+    requeueMissingFromServer(data, bucket);
     bucket.pendingRegister = false;
     bucket.lastSyncError = '';
     persist();
@@ -3369,7 +3390,10 @@ function syncNow(manual){
     return false;
   }).then(function(r){ syncing=false; renderSyncBar(); return r; });
 }
-window.addEventListener('online', function(){ syncNow(false); });
+window.addEventListener('online', function(){
+  if(state.name && state.phone) restoreIdentity().then(function(ok){ if(ok) syncNow(false); });
+  else syncNow(false);
+});
 setInterval(function(){ if(pendingCount()) syncNow(false); }, 60000);
 
 // ---------- info / worker link ----------
