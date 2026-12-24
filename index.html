@@ -440,7 +440,7 @@ nav button.on{color:var(--green);font-weight:800}
         </div>
         <label for="advanceInput">অফিস থেকে পাওয়া টাকা <span style="color:var(--muted);font-weight:600">(ঐচ্ছিক)</span></label>
         <input id="advanceInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="যেমন: ৫০০০">
-        <div class="hint">অফিস থেকে টাকা পেয়ে থাকলে বসান — হোমে মোট ব্যয় বাদ দিয়ে বাকি টাকা দেখাবে। পরে বদলানোও যাবে।</div>
+        <div class="hint">অফিস থেকে টাকা পেয়ে থাকলে বসান — হোমে মোট ব্যয় বাদ দিয়ে অবশিষ্ট টাকা দেখাবে। পরে বদলানোও যাবে।</div>
         <label for="startDateInput">শুরুর তারিখ</label>
         <input id="startDateInput" type="date">
         <div class="hint">তারিখ নিজে থেকে আজকেরটা আসবে। দরকার হলে হাতে বদলে দেওয়া যাবে।</div>
@@ -634,8 +634,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-24-cte-42';
-var CODE_EXPECTED_VERSION = '2026-12-24-cte-41';
+var APP_VERSION = '2026-12-24-cte-43';
+var CODE_EXPECTED_VERSION = '2026-12-24-cte-43';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য'];
@@ -1628,7 +1628,7 @@ function voucherCardHtml(v){
   } else {
     var rest = adv - spent;
     html += '<div class="money-box' + (rest < 0 ? ' over' : '') + '">'
-      + '<div class="mlabel">' + (rest < 0 ? 'বেশি খরচ' : 'বাকি') + '</div>'
+      + '<div class="mlabel">' + (rest < 0 ? 'বেশি খরচ' : 'অবশিষ্ট') + '</div>'
       + '<div class="mvalue">' + money(Math.abs(rest)) + '</div></div>';
   }
   return html + '</div>';
@@ -2220,7 +2220,7 @@ function openVoucherView(id){
       + '<input id="advAllInput" inputmode="numeric" pattern="[0-9০-৯]*" autocomplete="off" placeholder="যেমন: ৫০০০" value="'
       + (advNow === null ? '' : bn(advNow)) + '">'
       + '<button type="button" class="bigbtn green" id="advAllSaveBtn">সেভ</button></div>'
-      + '<div class="hint">এখানে বসালে হোমে পাওয়া · মোট ব্যয় · বাকি দেখাবে। ফাঁকা করে বসালে মুছে যাবে।</div></div>';
+      + '<div class="hint">এখানে বসালে হোমে পাওয়া · মোট ব্যয় · অবশিষ্ট দেখাবে। ফাঁকা করে বসালে মুছে যাবে।</div></div>';
   }
   html += voucherCardHtml(v);
   if(v.purpose || v.division){
