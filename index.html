@@ -246,31 +246,29 @@ nav button.on{color:var(--green);font-weight:800}
 .vrule{border-top:2.4px solid #000;border-bottom:1px solid #000;height:2.4px;margin:1.4mm 0 1.8mm}
 /* তিন ভাগের সারি: বাঁ/ডান ভাগ সমান চওড়া, তাই শিরোনামের বাক্সটা
    ফরম/পাতা নং-এর লেখা যত লম্বাই হোক পাতার ঠিক মাঝখানে থাকে */
-.vformline{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:12.5pt;font-weight:700;margin:0 8mm 1.8mm}
+.vformline{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:11.5pt;font-weight:700;margin:0 8mm 1.8mm}
 .vformline>span:first-child{justify-self:start}
 .vformline>span:last-child{justify-self:end;text-align:right}
 .vformline .vtitle{justify-self:center;text-align:center;border:1.2px solid #000;background:#d9d9d9;padding:0.5mm 4mm;font-size:14.5pt}
 .vwrap{margin:0 14.2mm}
-.vinfo{border:1.2px solid #000;border-bottom:0;font-size:12pt;font-weight:700}
+.vinfo{border:1.2px solid #000;border-bottom:0;font-size:11.5pt;font-weight:700}
 .vinfo div{padding:0.65mm 2.5mm;border-bottom:1.2px solid #000;line-height:1.35;overflow-wrap:anywhere}
 .vtable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5pt}
 .vtable th,.vtable td{border-left:1.1px solid #000;border-right:1.1px solid #000;padding:0.55mm 2mm;line-height:1.25;vertical-align:middle;overflow-wrap:anywhere;word-break:break-word}
-.vtable thead th{border-top:1.1px solid #000;border-bottom:1.1px solid #000;text-align:center;font-weight:400;font-size:12pt}
+.vtable thead th{border-top:1.1px solid #000;border-bottom:1.1px solid #000;text-align:center;font-weight:400}
 .vtable td{border-bottom:1px dotted #555}
 .vtable tr{height:5.8mm}
 .vtable tr.bf{height:6.4mm}
 .vtable tr.bf td{border-bottom:1.1px solid #000;font-weight:700}
 .vtable .bf .bflabel{text-align:center}
 .vtable td.amt{text-align:right;white-space:nowrap}
-.vtable td.datecell{text-align:center;vertical-align:top;padding-top:0.9mm;white-space:nowrap;font-size:11.5pt;border-bottom:1.1px solid #000}
+.vtable td.datecell{text-align:center;vertical-align:top;padding-top:0.9mm;white-space:nowrap;border-bottom:1.1px solid #000}
 .vtable td.veh{overflow-wrap:anywhere}
-.vtable td.vlong{font-size:10pt;line-height:1.18}
-.vtable td.vlong2{font-size:8.8pt;line-height:1.15}
 .vtable td.vdateblank{border-bottom:0}
 .vtable tr.vfoot{height:8.2mm}
-.vtable .vfoot td{border-top:1.1px solid #000;border-bottom:1.2px solid #000;font-weight:700;font-size:12pt}
+.vtable .vfoot td{border-top:1.1px solid #000;border-bottom:1.2px solid #000;font-weight:700}
 .vtable .vfoot .words{float:right;font-weight:700;text-align:right;max-width:62%}
-.vsign{position:absolute;left:8mm;right:8mm;bottom:3mm;display:flex;justify-content:space-between;font-size:12pt;font-weight:700}
+.vsign{position:absolute;left:8mm;right:8mm;bottom:3mm;display:flex;justify-content:space-between;font-size:11.5pt;font-weight:700}
 .vsign.one{justify-content:flex-end;right:14mm}
 .rpt{page:report;color:#000;font-size:14px;font-family:"Kalpurush","Tiro Bangla","Hind Siliguri","Noto Sans Bengali",serif}
 .rpt h2{margin:0 0 2px;font-size:20px}
@@ -634,7 +632,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-29-cte-45';
+var APP_VERSION = '2026-12-29-cte-46';
 var CODE_EXPECTED_VERSION = '2026-12-24-cte-43';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -3683,7 +3681,6 @@ function buildVoucherPages(voucher, entries){
   }
   return pages;
 }
-function vCellClass(t){ var n=String(t||'').length; return n>36?' class="vlong2"':n>24?' class="vlong"':''; }
 function voucherPageHtml(voucher, page, pageNo, totalPages, prevDate){
   var label = totalPages === 1 ? 'প্রথম ও সর্বশেষ পাতা'
     : page.isFirst ? 'প্রথম পাতা' : page.isLast ? 'সর্বশেষ পাতা' : 'মধ্যবর্তী পাতা';
@@ -3733,12 +3730,12 @@ function voucherPageHtml(voucher, page, pageNo, totalPages, prevDate){
       }
     }
     if(e.type==='travel'){
-      html += '<td' + vCellClass(e.from) + '>' + esc(e.from) + '</td><td' + vCellClass(e.to) + '>' + esc(e.to) + '</td>'
-        + '<td class="veh' + (String(e.vehicle||'').length>10?' vlong':'') + '">' + esc(e.vehicle) + '</td>';
+      html += '<td>' + esc(e.from) + '</td><td>' + esc(e.to) + '</td>'
+        + '<td class="veh">' + esc(e.vehicle) + '</td>';
     } else {
-      html += '<td' + vCellClass(voucherFoodLabel(e)) + '>' + esc(voucherFoodLabel(e)) + '</td><td></td><td></td>';
+      html += '<td>' + esc(voucherFoodLabel(e)) + '</td><td></td><td></td>';
     }
-    html += '<td class="amt' + (String(e.amount).length>6?' vlong':'') + '">' + bn(e.amount) + '</td></tr>';
+    html += '<td class="amt">' + bn(e.amount) + '</td></tr>';
   });
   // blank dotted rows fill every page to the fixed row count (uploaded format)
   var capRows = page.isFirst ? VOUCHER_FIRST_CAP : VOUCHER_PAGE_CAP;
