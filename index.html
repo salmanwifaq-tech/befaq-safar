@@ -632,7 +632,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-29-cte-46';
+var APP_VERSION = '2026-12-29-cte-47';
 var CODE_EXPECTED_VERSION = '2026-12-24-cte-43';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -3782,8 +3782,22 @@ if(document.fonts && document.fonts.load){
   document.fonts.load('400 12pt Kalpurush','বেফাকুল যাতায়াত ০১২৩৪৫৬৭৮৯ -C/F -B/F').catch(function(){});
   document.fonts.load('700 19.5pt Kalpurush','বেফাকুল মাদারিসিল আরাবিয়া বাংলাদেশ').catch(function(){});
 }
+// PDF সেভের ফাইলের নাম বিতরণী অঞ্চল অনুযায়ী — প্রিন্টের আগে পেজের
+// টাইটেল বসালে ব্রাউজার ওই নামেই PDF সেভের প্রস্তাব দেয়; প্রিন্ট শেষে
+// আগের টাইটেল ফিরিয়ে দেওয়া হয়। একাধিক অঞ্চল হাইফেনে জোড়া লাগে,
+// ফাইলের নামে চলবে না এমন চিহ্ন বাদ যায়।
+function voucherPdfTitle(region){
+  var parts = String(region || '').split(',').map(function(part){
+    return part.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '-')
+      .replace(/\s+/g, ' ').replace(/^-+|-+$/g, '').trim();
+  }).filter(Boolean);
+  return parts.length ? parts.join('-') + '-ভাউচার' : 'ভাউচার';
+}
 function printVoucher(id){
   if(!renderVoucherPrint(id)) return;
+  var voucher = voucherById(id);
+  var pdfTitle = voucherPdfTitle(voucher && voucher.region);
+  var prevTitle = document.title;
   var imgs = Array.prototype.slice.call(document.querySelectorAll('#printArea .vlogo'));
   var ready = imgs.map(function(img){
     if(img.complete && img.naturalWidth > 0 && img.decode)
@@ -3806,7 +3820,17 @@ function printVoucher(id){
     new Promise(function(resolve){ setTimeout(resolve, 1500); })
   ]).then(function(){
     requestAnimationFrame(function(){
-      requestAnimationFrame(function(){ window.print(); });
+      requestAnimationFrame(function(){
+        document.title = pdfTitle;
+        var restored = false;
+        function restoreTitle(){
+          if(restored) return; restored = true;
+          if(document.title === pdfTitle) document.title = prevTitle;
+        }
+        window.addEventListener('afterprint', restoreTitle, { once: true });
+        setTimeout(restoreTitle, 60000);
+        window.print();
+      });
     });
   });
 }
@@ -3874,6 +3898,7 @@ window.__cte = {
   hijriShort: hijriShort,
   renderVoucherPrint: renderVoucherPrint,
   printVoucher: printVoucher,
+  voucherPdfTitle: voucherPdfTitle,
   openVoucherView: openVoucherView,
   applyReorder: applyReorder,
   foodOrderViolations: foodOrderViolations,
