@@ -634,7 +634,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-24-cte-44';
+var APP_VERSION = '2026-12-29-cte-45';
 var CODE_EXPECTED_VERSION = '2026-12-24-cte-43';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -3684,7 +3684,7 @@ function buildVoucherPages(voucher, entries){
   return pages;
 }
 function vCellClass(t){ var n=String(t||'').length; return n>36?' class="vlong2"':n>24?' class="vlong"':''; }
-function voucherPageHtml(voucher, page, pageNo, totalPages){
+function voucherPageHtml(voucher, page, pageNo, totalPages, prevDate){
   var label = totalPages === 1 ? 'প্রথম ও সর্বশেষ পাতা'
     : page.isFirst ? 'প্রথম পাতা' : page.isLast ? 'সর্বশেষ পাতা' : 'মধ্যবর্তী পাতা';
   var html = '<div class="vpage">';
@@ -3723,9 +3723,14 @@ function voucherPageHtml(voucher, page, pageNo, totalPages){
       var span = 1;
       while(idx + span < page.entries.length
             && page.entries[idx+span].date === e.date) span++;
-      var d = parseDate(e.date);
-      html += '<td class="datecell" rowspan="' + span + '">'
-        + esc(hijriShort(e.date)) + '<br>' + esc(d ? BN_DAYS[d.getDay()] : '') + '</td>';
+      if(idx === 0 && prevDate === e.date){
+        // একই দিনের ব্লক আগের পাতা থেকে চললে তারিখ আবার নয় — ঘর ফাঁকা
+        html += '<td class="datecell" rowspan="' + span + '"></td>';
+      } else {
+        var d = parseDate(e.date);
+        html += '<td class="datecell" rowspan="' + span + '">'
+          + esc(hijriShort(e.date)) + '<br>' + esc(d ? BN_DAYS[d.getDay()] : '') + '</td>';
+      }
     }
     if(e.type==='travel'){
       html += '<td' + vCellClass(e.from) + '>' + esc(e.from) + '</td><td' + vCellClass(e.to) + '>' + esc(e.to) + '</td>'
@@ -3763,7 +3768,8 @@ function renderVoucherPrint(id){
   var v = voucherById(id); if(!v) return '';
   var pages = buildVoucherPages(v, voucherEntries(id));
   var html = pages.map(function(page, i){
-    return voucherPageHtml(v, page, i+1, pages.length);
+    var prev = i > 0 ? pages[i-1].entries[pages[i-1].entries.length-1] : null;
+    return voucherPageHtml(v, page, i+1, pages.length, prev ? prev.date : null);
   }).join('');
   $('#pageStyle').textContent = '@page{size:210mm 297mm;margin:0}';
   $('#printArea').innerHTML = html;
