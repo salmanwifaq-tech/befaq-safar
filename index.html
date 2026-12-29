@@ -632,7 +632,7 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-29-cte-47';
+var APP_VERSION = '2026-12-29-cte-48';
 var CODE_EXPECTED_VERSION = '2026-12-24-cte-43';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
@@ -3662,22 +3662,117 @@ function voucherFoodLabel(e){ // পুরো নামই — “সকাল�
 // হেডারের ওপরে ০.৫ ইঞ্চি (১২.৭মিমি) ফাঁকা রাখতে সারি ৩১/৩৪ থেকে ২৯/৩২
 var VOUCHER_FIRST_CAP = 29;
 var VOUCHER_PAGE_CAP = 32;
+// লম্বা লেখা ঘরে ভেঙে (wrap) রো ডাবল হলে সেই বাড়তি উচ্চতা হিসাব করে
+// পাতায় কম হিসাব বসবে, বাকিটা পরের পাতায় যাবে — নইলে টেবিল নিচে নেমে
+// স্বাক্ষরের জায়গা কমে যায় (Md, cte-48)। মাপগুলো আসল রেন্ডার থেকে:
+// এক লাইনের রো ৬.৪৩মিমি, প্রতি বাড়তি লাইন ৫.০৭মিমি, একক সারির
+// তারিখের ঘর (তারিখ+বার দুই লাইন) ১১.৮৫মিমি, তথ্যের লাইন ৫.৪৭মিমি।
+var VOUCHER_ROW_MM = 6.43, VOUCHER_LINE_MM = 5.07;
+var VOUCHER_DATE_MM = 11.85, VOUCHER_INFO_LINE_MM = 5.47;
+var voucherMeasureCtx = null;
+function voucherTextLines(text, widthMm, bold){
+  text = String(text == null ? '' : text);
+  if(!text) return 1;
+  var widthPx = widthMm * 96 / 25.4;
+  var measure;
+  try {
+    if(!voucherMeasureCtx) voucherMeasureCtx = document.createElement('canvas').getContext('2d');
+    voucherMeasureCtx.font = (bold ? '700 ' : '400 ') + '11.5pt Kalpurush';
+    measure = function(t){ return voucherMeasureCtx.measureText(t).width; };
+  } catch(err) {
+    measure = function(t){ return t.length * 8.5; }; // ফন্ট মাপা না গেলে মোটামুটি হিসাব
+  }
+  var lines = 0;
+  text.split('\n').forEach(function(part){
+    var words = part.split(/\s+/).filter(Boolean);
+    if(!words.length){ lines += 1; return; }
+    var cur = '';
+    words.forEach(function(word){
+      var trial = cur ? cur + ' ' + word : word;
+      if(measure(trial) <= widthPx){ cur = trial; return; }
+      if(cur){ lines += 1; cur = ''; }
+      // একটা শব্দই ঘরের চেয়ে লম্বা হলে অক্ষর ধরে ভাঙবে (overflow-wrap:anywhere)
+      while(word && measure(word) > widthPx){
+        var cut = 1;
+        while(cut < word.length && measure(word.slice(0, cut + 1)) <= widthPx) cut++;
+        lines += 1;
+        word = word.slice(cut);
+      }
+      cur = word;
+    });
+    lines += 1;
+  });
+  return Math.max(1, lines);
+}
+function voucherEntryHeightMm(e){
+  var lines;
+  if(e.type === 'travel'){
+    lines = Math.max(
+      voucherTextLines(e.from, 49, false),
+      voucherTextLines(e.to, 49, false),
+      voucherTextLines(e.vehicle, 16.5, false));
+  } else {
+    lines = voucherTextLines(voucherFoodLabel(e), 49, false);
+  }
+  return VOUCHER_ROW_MM + (lines - 1) * VOUCHER_LINE_MM;
+}
+// পাতার হিসাবগুলোর মোট উচ্চতা — তারিখের ঘর ব্লকের চেয়ে উঁচু হলে
+// (একক সারির ব্লক) সেই বাড়তিটুকুও ধরা হয়; আগের পাতা থেকে চলা
+// ব্লকে তারিখের ঘর ফাঁকা (cte-45), তাই বাড়তি নেই।
+function voucherChunkHeightMm(chunk, prevDate){
+  var total = 0, i = 0;
+  while(i < chunk.length){
+    var j = i, blockH = 0;
+    while(j < chunk.length && chunk[j].date === chunk[i].date){
+      blockH += voucherEntryHeightMm(chunk[j]); j++;
+    }
+    var dateShown = !(i === 0 && prevDate === chunk[i].date);
+    total += dateShown ? Math.max(blockH, VOUCHER_DATE_MM) : blockH;
+    i = j;
+  }
+  return total;
+}
 function buildVoucherPages(voucher, entries){
   var list = sortEntries(entries);
   var pages = [];
   var i = 0, cumulative = 0;
+  // প্রথম পাতার তথ্যের সারি লম্বা লেখায় ভাঙলে টেবিল নিচে নামে —
+  // সেই বাড়তি উচ্চতা প্রথম পাতার জায়গা থেকে বাদ যাবে।
+  var infoLines = voucherTextLines('বিভাগ: ' + (voucher.division || ''), 173, true)
+    + voucherTextLines('যাতায়াতকারীর নাম ও পদবী : ' + (voucher.name || '')
+        + (voucher.designation ? ' (' + voucher.designation + ')' : ''), 173, true)
+    + voucherTextLines('যাতায়াতের কারণ: ' + (voucher.purpose || '')
+        + (voucher.region ? ' (বিতরণী অঞ্চল: ' + voucher.region + ')' : ''), 173, true);
+  var infoExtraMm = Math.max(0, infoLines - 3) * VOUCHER_INFO_LINE_MM;
+  // কথায় যোগফল লম্বা হয়ে ভাঙলেও ফুটার যেন নিচে না নামে
+  var grand = list.reduce(function(sum, e){ return sum + (+e.amount || 0); }, 0);
+  var wordsLines = voucherTextLines(amountWords(grand) + ' টাকা মাত্র।', 96, true);
+  var footExtraMm = Math.max(0, wordsLines * VOUCHER_LINE_MM + 1.1 - 8.2);
   if(!list.length){
-    pages.push({ entries: [], broughtForward: 0, cumulative: 0, isFirst: true, isLast: true });
+    var emptyBudget = VOUCHER_FIRST_CAP * VOUCHER_ROW_MM - infoExtraMm - footExtraMm;
+    pages.push({ entries: [], broughtForward: 0, cumulative: 0, isFirst: true, isLast: true,
+                 fillRows: Math.max(0, Math.floor(emptyBudget / VOUCHER_ROW_MM)) });
     return pages;
   }
+  var prevDate = null;
   while(i < list.length){
-    var cap = pages.length === 0 ? VOUCHER_FIRST_CAP : VOUCHER_PAGE_CAP;
-    var chunk = list.slice(i, i + cap);
+    var isFirst = pages.length === 0;
+    var cap = isFirst ? VOUCHER_FIRST_CAP : VOUCHER_PAGE_CAP;
+    var budget = cap * VOUCHER_ROW_MM - footExtraMm - (isFirst ? infoExtraMm : 0);
+    var chunk = [];
+    while(i < list.length){
+      var candidate = chunk.concat(list[i]);
+      // অন্তত একটা হিসাব প্রতি পাতায় থাকবেই, যত লম্বাই হোক
+      if(chunk.length && voucherChunkHeightMm(candidate, prevDate) > budget + 0.01) break;
+      chunk = candidate; i++;
+    }
     var brought = cumulative;
     chunk.forEach(function(e){ cumulative += +e.amount || 0; });
+    var usedMm = voucherChunkHeightMm(chunk, prevDate);
     pages.push({ entries: chunk, broughtForward: brought, cumulative: cumulative,
-                 isFirst: pages.length === 0, isLast: i + cap >= list.length });
-    i += cap;
+                 isFirst: isFirst, isLast: i >= list.length,
+                 fillRows: Math.max(0, Math.floor((budget - usedMm) / VOUCHER_ROW_MM + 1e-9)) });
+    prevDate = chunk[chunk.length - 1].date;
   }
   return pages;
 }
@@ -3737,9 +3832,11 @@ function voucherPageHtml(voucher, page, pageNo, totalPages, prevDate){
     }
     html += '<td class="amt">' + bn(e.amount) + '</td></tr>';
   });
-  // blank dotted rows fill every page to the fixed row count (uploaded format)
-  var capRows = page.isFirst ? VOUCHER_FIRST_CAP : VOUCHER_PAGE_CAP;
-  for(var b = page.entries.length; b < capRows; b++){
+  // blank dotted rows fill the page to the fixed height (uploaded format);
+  // wrap হওয়া রো বাড়তি জায়গা নিলে ফাঁকা রো কমে, ফুটার/স্বাক্ষর জায়গাতেই থাকে
+  var fillRows = typeof page.fillRows === 'number' ? page.fillRows
+    : Math.max(0, (page.isFirst ? VOUCHER_FIRST_CAP : VOUCHER_PAGE_CAP) - page.entries.length);
+  for(var b = 0; b < fillRows; b++){
     html += '<tr><td class="vdateblank"></td><td></td><td></td><td></td><td></td></tr>';
   }
   if(page.isLast){
