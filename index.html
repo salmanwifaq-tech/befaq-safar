@@ -373,6 +373,9 @@ nav button.on{color:var(--green);font-weight:800}
         </div>
         <label for="phoneInput">ফোন নম্বর</label>
         <input id="phoneInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="যেমন: 01712345678">
+        <label for="voucherNameInput">ভাউচারে নাম <span class="muted">(ঐচ্ছিক)</span></label>
+        <input id="voucherNameInput" autocomplete="off" placeholder="যেমন: রহিম উদ্দিন">
+        <div class="hint">ভাউচারে এই নামই ছাপা হবে — বাংলায় লিখুন। ফাঁকা রাখলে উপরের নামই আসবে।</div>
         <div class="hint">প্রতিবার একই নাম ও একই ফোন নম্বর ব্যবহার করুন, তাহলে সব হিসাব এক জায়গায় থাকবে।</div>
         <div id="knownNamesWrap" style="display:none">
           <div class="section">আগের নাম</div>
@@ -632,8 +635,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-29-cte-48';
-var CODE_EXPECTED_VERSION = '2026-12-24-cte-43';
+var APP_VERSION = '2026-12-30-cte-49';
+var CODE_EXPECTED_VERSION = '2026-12-30-cte-49';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য'];
@@ -672,7 +675,7 @@ var ALIASES = {'dhaka':'ঢাকা অফিস','sayedabad':'সায়ে�
 // আগের জনের ভাউচার/হিসাব/সাজেশন কিছুই দেখা বা ব্যবহার করা যাবে না।
 // আগের জনের বাকি হিসাব তার বাক্সেই থাকে; সে আবার ঢুকলে ফিরে পায়।
 function defaultState(){
-  return { name:'', phone:'', knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
+  return { name:'', phone:'', voucherName:'', voucherNameDirty:false, knownNames:[], entries:[], vouchers:[], currentVoucherId:'',
            settings:{endpointUrl:''}, codeVersion:'', lastSyncAt:'', lastSyncError:'',
            pendingRegister:false, lastVehicle:'রিকশা', vehicles:null,
            area:null, areaCache:null, pendingPlaces:[], customPlaces:[] };
@@ -691,11 +694,18 @@ function identityKey(name, phone){
   if(name) return 'name:' + name;
   return 'anon';
 }
+// ভাউচার/Excel/রিপোর্টে ছাপা নাম: ভাউচারে নাম দেওয়া থাকলে সেটাই,
+// না থাকলে পরিচয়ের নাম। পরিচয় (নাম+ফোন) এতে বদলায় না।
+function displayName(){
+  return normIdentityName(state.voucherName || '') || state.name;
+}
 function normalizeBucket(b){
   var out = Object.assign(defaultState(), (b && typeof b==='object') ? b : {});
   if(!Array.isArray(out.entries)) out.entries = [];
   if(!Array.isArray(out.vouchers)) out.vouchers = [];
   out.name = normIdentityName(out.name);
+  out.voucherName = normIdentityName(out.voucherName || '');
+  out.voucherNameDirty = !!out.voucherNameDirty;
   out.phone = typeof out.phone === 'string' ? normPhone(out.phone) : '';
   out.knownNames = out.name ? [out.name] : [];
   delete out.pin; delete out.pinSet;
@@ -2790,9 +2800,16 @@ function renderKnownNames(){
   $('#knownNamesWrap').style.display = 'none';
   $('#knownNames').innerHTML = '';
 }
+var voucherNameTouched = false;
+var voucherNameForKey = '';
 function openNameScreen(){
   $('#nameInput').value = state.name || '';
   $('#phoneInput').value = ''; // আগের জনের ফোন নম্বর দেখানো হবে না
+  // ভাউচারে নাম নিজেরটাই দেখাবে; অন্য জন ঢুকলে তার গায়ে আগের
+  // জনের নাম লেগে যাবে না (start-এ touched/key মিলিয়ে দেখা হয়)।
+  $('#voucherNameInput').value = state.voucherName || '';
+  voucherNameTouched = false;
+  voucherNameForKey = activeKey;
   if(state.name && !state.phone){
     $('#nameTitle').textContent = 'আপনার ফোন নম্বর দিন';
     $('#nameIntro').innerHTML = 'এখন থেকে নামের সঙ্গে ফোন নম্বরও লাগবে।<br>নতুন ফোনে একই নাম ও ফোন নম্বর দিলে আগের হিসাব ফিরে আসবে।';
@@ -2809,6 +2826,17 @@ function openNameScreen(){
 function mergeRestored(data, bucket){
   bucket = bucket || state;
   if(!data || normIdentityName(data.name) !== bucket.name) return;
+  // ভাউচারে নাম: সার্ভারে থাকলে সেটাই আসবে (নতুন ফোনে ফেরত)। ফোনে
+  // বদলানো কিন্তু পাঠানো বাকি থাকলে ফোনেরটাই থাকবে। সার্ভারে ফাঁকা
+  // আর ফোনে নাম থাকলে ফোনেরটা আবার পাঠানো হবে, মুছে যাবে না।
+  if(typeof data.voucherName === 'string' && !bucket.voucherNameDirty){
+    var serverVoucherName = normIdentityName(data.voucherName);
+    if(serverVoucherName) bucket.voucherName = serverVoucherName;
+    else if(bucket.voucherName){
+      bucket.voucherNameDirty = true;
+      bucket.pendingRegister = true;
+    }
+  }
   var localV = {}, localE = {};
   bucket.vouchers.forEach(function(v){ localV[v.id] = v; });
   bucket.entries.forEach(function(e){ localE[e.id] = e; });
@@ -2898,15 +2926,25 @@ function restoreIdentity(){
 $('#startBtn').addEventListener('click', function(){
   var name = normIdentityName($('#nameInput').value);
   var phone = normPhone($('#phoneInput').value);
+  var voucherName = normIdentityName($('#voucherNameInput').value);
   if(!name){ showMsg('#nameMsg','আপনার নাম লিখুন।'); return; }
   if(name.length > 60){ showMsg('#nameMsg','নামটা অনেক বড় হয়ে গেছে। ছোট করে লিখুন।'); return; }
   if(!phone){ showMsg('#nameMsg','আপনার ফোন নম্বর লিখুন।'); $('#phoneInput').focus(); return; }
   if(!validPhone(phone)){ showMsg('#nameMsg','ফোন নম্বরটা ঠিক করে লিখুন। যেমন: 01712345678'); $('#phoneInput').focus(); return; }
+  if(voucherName.length > 60){ showMsg('#nameMsg','ভাউচারের নামটা অনেক বড় হয়ে গেছে। ছোট করে লিখুন।'); $('#voucherNameInput').focus(); return; }
   showMsg('#nameMsg','');
   if(identityKey(name, phone) !== activeKey && state.name && pendingCount()){
     syncNow(false); // আগের জনের বাকি হিসাব পাঠানোর চেষ্টা; না গেলে তার বাক্সেই থাকবে
   }
   switchIdentity(name, phone);
+  // ভাউচারে নাম শুধু নিজে লিখলে/বদলালে, অথবা একই পরিচয় আবার
+  // ঢুকলে বসবে — আগের জনের নাম অন্যের গায়ে লাগবে না।
+  if(voucherNameTouched || identityKey(name, phone) === voucherNameForKey){
+    if(state.voucherName !== voucherName){
+      state.voucherName = voucherName;
+      state.voucherNameDirty = true;
+    }
+  }
   state.pendingRegister = true;
   var open = state.vouchers.filter(function(v){
     return normIdentityName(v.name)===name && !v.finished; });
@@ -2917,6 +2955,7 @@ $('#startBtn').addEventListener('click', function(){
   go('home'); toast('স্বাগতম, ' + name);
   restoreIdentity().then(function(ok){ if(ok) syncNow(false); });
 });
+$('#voucherNameInput').addEventListener('input', function(){ voucherNameTouched = true; });
 
 // ---------- travel / food forms ----------
 var editingId = null;
@@ -3323,7 +3362,8 @@ function syncNow(manual){
   syncing = true; renderSyncBar();
   var payload = {
     action:'sync',
-    identity: { name: bucket.name, phone: bucket.phone || '' },
+    identity: { name: bucket.name, phone: bucket.phone || '',
+      voucherName: bucket.voucherName || '', voucherNameDirty: !!bucket.voucherNameDirty },
     newPlaces: [],
     registerName: bucket.pendingRegister ? bucket.name : '',
     registerPhone: bucket.pendingRegister ? (bucket.phone || '') : '',
@@ -3368,7 +3408,14 @@ function syncNow(manual){
           && voucherAdvance(v) !== null) return;
       v.syncState='synced';
     });
-    if(data.registered) bucket.pendingRegister = false;
+    if(data.registered){
+      // পুরনো কোড ভাউচারে নাম রাখতে পারে না — নতুন কোড বসানো
+      // পর্যন্ত বাকি থাকবে, নামটা হারাবে না।
+      if(data.version === CODE_EXPECTED_VERSION){
+        bucket.pendingRegister = false;
+        bucket.voucherNameDirty = false;
+      }
+    }
     if(Array.isArray(data.ackedPlaces)){
       var ackedPlaces = {};
       data.ackedPlaces.forEach(function(k){ ackedPlaces[k] = 1; });
@@ -3453,10 +3500,10 @@ function renderReportHead(){
   var monthPrefix = now.getFullYear() + '-' + pad(now.getMonth()+1);
   var list = myEntries(state.name).filter(function(e){ return e.date.indexOf(monthPrefix)===0; });
   var t = totalsFor(list);
-  $('#monthLabel').textContent = BN_MONTHS[now.getMonth()] + ' মাসের মোট খরচ (' + state.name + ')';
+  $('#monthLabel').textContent = BN_MONTHS[now.getMonth()] + ' মাসের মোট খরচ (' + displayName() + ')';
   $('#monthTotal').textContent = money(t.grand);
   $('#monthBreak').textContent = totalsBreakText(t);
-  $('#reportName').value = state.name;
+  $('#reportName').value = displayName();
   if(!$('#reportFrom').value) $('#reportFrom').value = monthPrefix + '-01';
   if(!$('#reportTo').value) $('#reportTo').value = todayStr();
 }
@@ -3469,7 +3516,7 @@ function renderReport(){
   var list = sortEntries(reportData.entries);
   var t = totalsFor(list);
   $('#reportSource').textContent = reportData.source
-    + ' • ' + reportData.name + ' • ' + fmtDateShort(reportData.from) + ' থেকে ' + fmtDateShort(reportData.to);
+    + ' • ' + (reportData.name===state.name ? displayName() : reportData.name) + ' • ' + fmtDateShort(reportData.from) + ' থেকে ' + fmtDateShort(reportData.to);
   if(!list.length){
     box.innerHTML = '<div class="empty">এই সময়ে কোনো হিসাব পাওয়া যায়নি।</div>';
     return;
@@ -3482,7 +3529,7 @@ function renderReport(){
 function showReport(){
   var name = state.name; // রিপোর্ট শুধু নিজের
   var bucket = state;
-  $('#reportName').value = name;
+  $('#reportName').value = displayName();
   var from = $('#reportFrom').value, to = $('#reportTo').value;
   if(!name){ showMsg('#reportMsg','কার রিপোর্ট, নামটা লিখুন।'); return Promise.resolve(false); }
   if(!from || !to || from > to){ showMsg('#reportMsg','তারিখ ঠিক করে দিন। শুরুর তারিখ শেষ তারিখের আগে হতে হবে।'); return Promise.resolve(false); }
@@ -3604,7 +3651,7 @@ function downloadBlob(blob, filename){
 }
 function downloadVoucherExcel(id){
   var v = voucherById(id); if(!v) return;
-  var blob = buildXlsx(v.name, voucherEntries(id));
+  var blob = buildXlsx(displayName(), voucherEntries(id));
   downloadBlob(blob, 'ভাউচার-' + v.region + '-' + v.startDate + '.xlsx');
   toast('Excel তৈরি হয়েছে');
 }
@@ -3618,8 +3665,8 @@ function ensureReport(){
 $('#excelBtn').addEventListener('click', function(){
   ensureReport().then(function(){
     if(!reportData) return;
-    var blob = buildXlsx(reportData.name, reportData.entries);
-    downloadBlob(blob, 'যাতায়াত-হিসাব-' + reportData.name + '-' + reportData.from + '-' + reportData.to + '.xlsx');
+    var blob = buildXlsx(displayName(), reportData.entries);
+    downloadBlob(blob, 'যাতায়াত-হিসাব-' + displayName() + '-' + reportData.from + '-' + reportData.to + '.xlsx');
     toast('Excel রিপোর্ট তৈরি হয়েছে');
   });
 });
@@ -3635,7 +3682,7 @@ $('#pdfBtn').addEventListener('click', function(){
         + '</td><td>' + money(e.amount) + '</td><td>' + esc(e.type==='other'?'':(e.note||'')) + '</td></tr>';
     }).join('');
     $('#pageStyle').textContent = '@page{size:210mm 297mm;margin:12mm}';
-    $('#printArea').innerHTML = '<div class="rpt"><h2>BEFAQ SAFAR — ' + esc(reportData.name) + '</h2>'
+    $('#printArea').innerHTML = '<div class="rpt"><h2>BEFAQ SAFAR — ' + esc(displayName()) + '</h2>'
       + '<div class="sub">' + esc(fmtDateShort(reportData.from)) + ' থেকে ' + esc(fmtDateShort(reportData.to)) + '</div>'
       + '<table><thead><tr><th>তারিখ</th><th>হিজরি</th><th>বিতরণী অঞ্চল</th><th>ধরন</th><th>বিবরণ</th><th>যানবাহন/খাবার</th><th>টাকা</th><th>নোট</th></tr></thead>'
       + '<tbody>' + (rows || '<tr><td colspan="8">কোনো হিসাব নেই</td></tr>') + '</tbody></table>'
@@ -3739,7 +3786,7 @@ function buildVoucherPages(voucher, entries){
   // প্রথম পাতার তথ্যের সারি লম্বা লেখায় ভাঙলে টেবিল নিচে নামে —
   // সেই বাড়তি উচ্চতা প্রথম পাতার জায়গা থেকে বাদ যাবে।
   var infoLines = voucherTextLines('বিভাগ: ' + (voucher.division || ''), 173, true)
-    + voucherTextLines('যাতায়াতকারীর নাম ও পদবী : ' + (voucher.name || '')
+    + voucherTextLines('যাতায়াতকারীর নাম ও পদবী : ' + displayName()
         + (voucher.designation ? ' (' + voucher.designation + ')' : ''), 173, true)
     + voucherTextLines('যাতায়াতের কারণ: ' + (voucher.purpose || '')
         + (voucher.region ? ' (বিতরণী অঞ্চল: ' + voucher.region + ')' : ''), 173, true);
@@ -3791,7 +3838,7 @@ function voucherPageHtml(voucher, page, pageNo, totalPages, prevDate){
   if(page.isFirst){
     html += '<div class="vwrap"><div class="vinfo">'
       + '<div>বিভাগ: ' + esc(voucher.division || '') + '</div>'
-      + '<div>যাতায়াতকারীর নাম ও পদবী : ' + esc(voucher.name)
+      + '<div>যাতায়াতকারীর নাম ও পদবী : ' + esc(displayName())
       + (voucher.designation ? ' (' + esc(voucher.designation) + ')' : '') + '</div>'
       + '<div>যাতায়াতের কারণ: ' + esc(voucher.purpose || '')
       + (voucher.region ? ' (বিতরণী অঞ্চল: ' + esc(voucher.region) + ')' : '') + '</div>'
@@ -3996,6 +4043,9 @@ window.__cte = {
   renderVoucherPrint: renderVoucherPrint,
   printVoucher: printVoucher,
   voucherPdfTitle: voucherPdfTitle,
+  displayName: displayName,
+  mergeRestored: mergeRestored,
+  buildXlsx: buildXlsx,
   openVoucherView: openVoucherView,
   applyReorder: applyReorder,
   foodOrderViolations: foodOrderViolations,
