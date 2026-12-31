@@ -383,6 +383,17 @@ nav button.on{color:var(--green);font-weight:800}
         </div>
         <button type="button" class="bigbtn green save" id="startBtn">শুরু করুন</button>
         <div class="msg" id="nameMsg"></div>
+        <div id="mergeWrap" style="display:none">
+          <div class="section">অন্য অ্যাকাউন্টের হিসাব মেলান</div>
+          <div class="hint" id="mergeHint"></div>
+          <label for="mergeNameInput">অন্য অ্যাকাউন্টের নাম</label>
+          <input id="mergeNameInput" autocomplete="off" placeholder="যেমন: Rahim Uddin">
+          <label for="mergePhoneInput">অন্য অ্যাকাউন্টের ফোন নম্বর</label>
+          <input id="mergePhoneInput" type="tel" inputmode="tel" autocomplete="off" placeholder="যেমন: 01712345678">
+          <div class="hint">অন্য অ্যাকাউন্টের সব ভাউচার ও হিসাব এই অ্যাকাউন্টে চলে আসবে, অন্য অ্যাকাউন্টটা মুছে যাবে। এটা আর ফেরানো যাবে না। অন্য অ্যাকাউন্টে হলুদ বিন্দু (পাঠানো বাকি হিসাব) থাকলেও মিলবে — এই ফোনে থাকা হিসাব এই অ্যাকাউন্টে চলে এসে এখান থেকেই পাঠানো হবে।</div>
+          <button type="button" class="bigbtn outline" id="mergeBtn">হিসাব মেলান</button>
+          <div class="msg" id="mergeMsg"></div>
+        </div>
       </div>
     </section>
 
@@ -635,8 +646,8 @@ nav button.on{color:var(--green);font-weight:800}
 <script>
 (function(){
 'use strict';
-var APP_VERSION = '2026-12-30-cte-49';
-var CODE_EXPECTED_VERSION = '2026-12-30-cte-49';
+var APP_VERSION = '2026-12-31-cte-50';
+var CODE_EXPECTED_VERSION = '2026-12-31-cte-50';
 var LS_KEY = 'cte_v1_state';
 var DEFAULT_VEHICLES = ['রিকশা','বাস','মিশুক','অটো','ভ্যান','ইজিবাইক','বাইক','সিএনজি','লেগুনা','ট্রেন','লঞ্চ'];
 var FOOD_TYPES = ['সকালের নাস্তা','দুপুরের খাবার','সন্ধ্যার নাস্তা','রাতের খাবার','অন্যান্য'];
@@ -2818,6 +2829,15 @@ function openNameScreen(){
     $('#nameIntro').innerHTML = 'নাম আর ফোন নম্বর দিয়েই আপনার হিসাব থাকবে।<br>নতুন ফোনে একই নাম ও ফোন নম্বর দিলে আগের হিসাব ফিরে আসবে।';
   }
   showMsg('#nameMsg','');
+  // মেলানোর অংশ শুধু নিজের অ্যাকাউন্টে ঢোকা থাকলেই দেখা যাবে।
+  var canMerge = !!(state.name && state.phone);
+  $('#mergeWrap').style.display = canMerge ? 'block' : 'none';
+  if(canMerge){
+    $('#mergeHint').textContent = 'ভুলে দুটো অ্যাকাউন্ট তৈরি হয়ে গেলে অন্য অ্যাকাউন্টের হিসাব এই অ্যাকাউন্টে (' + state.name + ') নিয়ে আসুন। দুটো অ্যাকাউন্ট একই ফোন নম্বরে হলে শুধু অন্য অ্যাকাউন্টের নামটা লিখলেই হবে — ফোন নম্বর আপনারটাই বসানো আছে।';
+    $('#mergeNameInput').value = '';
+    $('#mergePhoneInput').value = state.phone || ''; // একই নম্বরের দুটো অ্যাকাউন্টই সাধারণ ঘটনা
+    showMsg('#mergeMsg','');
+  }
   renderKnownNames();
   go('name');
 }
@@ -2956,7 +2976,89 @@ $('#startBtn').addEventListener('click', function(){
   restoreIdentity().then(function(ok){ if(ok) syncNow(false); });
 });
 $('#voucherNameInput').addEventListener('input', function(){ voucherNameTouched = true; });
-
+// দুটো অ্যাকাউন্ট মেলানো (cte-50): অন্য অ্যাকাউন্টের হিসাব এই
+// অ্যাকাউন্টে আসে, অন্য অ্যাকাউন্ট মুছে যায় — ফেরানো যায় না।
+// দ্বিতীয় অ্যাকাউন্ট হলুদ (পাঠানো বাকি) হলে সেটা সার্ভারে নাও
+// থাকতে পারে; হিসাব তখন শুধু এই ফোনের বাক্সে থাকে। তাই দুই
+// পথই: ফোনের বাক্স থাকলে সেখান থেকে হিসাব এই অ্যাকাউন্টে এনে
+// pending করে পাঠানো হয়, আর সার্ভারে থাকলে সেখানেও মেলানো হয়।
+function mergeLocalAccount(otherName, otherPhone){
+  var keys = [identityKey(otherName, otherPhone)];
+  var nameKey = identityKey(otherName, '');
+  if(nameKey !== keys[0]) keys.push(nameKey);
+  var movedVouchers = 0, movedEntries = 0, found = false;
+  var myVoucherIds = {}, myEntryIds = {};
+  state.vouchers.forEach(function(v){ myVoucherIds[v.id] = 1; });
+  state.entries.forEach(function(e){ myEntryIds[e.id] = 1; });
+  keys.forEach(function(key){
+    var box = buckets[key];
+    if(!box || box === state) return;
+    if(normIdentityName(box.name) !== otherName) return;
+    if(box.phone && normPhone(box.phone) !== otherPhone) return;
+    found = true;
+    (box.vouchers || []).forEach(function(v){
+      if(myVoucherIds[v.id]) return;
+      myVoucherIds[v.id] = 1;
+      v.name = state.name;
+      v.syncState = 'pending';
+      state.vouchers.push(v);
+      movedVouchers++;
+    });
+    (box.entries || []).forEach(function(e){
+      if(myEntryIds[e.id]) return;
+      if(e.deleted && !e.everSynced) return; // কখনো যায়নি, মোছাই থাক
+      myEntryIds[e.id] = 1;
+      e.name = state.name;
+      e.syncState = 'pending';
+      state.entries.push(e);
+      movedEntries++;
+    });
+    delete buckets[key];
+  });
+  if(found){
+    if(!state.currentVoucherId){
+      var open = state.vouchers.filter(function(v){
+        return normIdentityName(v.name)===state.name && !v.finished; });
+      state.currentVoucherId = open.length ? open[open.length-1].id : '';
+    }
+    state.pendingRegister = true;
+    homeFormFor = '';
+    persist();
+  }
+  return { found: found, movedVouchers: movedVouchers, movedEntries: movedEntries };
+}
+$('#mergeBtn').addEventListener('click', function(){
+  var otherName = normIdentityName($('#mergeNameInput').value);
+  var otherPhone = normPhone($('#mergePhoneInput').value);
+  if(!state.name || !state.phone){ showMsg('#mergeMsg','আগে নিজের নাম ও ফোন নম্বর দিয়ে ঢুকুন।'); return; }
+  if(!otherName){ showMsg('#mergeMsg','অন্য অ্যাকাউন্টের নাম লিখুন।'); $('#mergeNameInput').focus(); return; }
+  if(!validPhone(otherPhone)){ showMsg('#mergeMsg','অন্য অ্যাকাউন্টের ফোন নম্বরটা ঠিক করে লিখুন।'); $('#mergePhoneInput').focus(); return; }
+  if(otherName === state.name && otherPhone === state.phone){
+    showMsg('#mergeMsg','এটা তো এই অ্যাকাউন্টই। অন্য অ্যাকাউন্টের নাম ও ফোন নম্বর দিন।'); return;
+  }
+  if(!window.confirm('অন্য অ্যাকাউন্ট (' + otherName + ')-এর সব ভাউচার ও হিসাব এই অ্যাকাউন্টে (' + state.name + ') চলে আসবে, আর অন্য অ্যাকাউন্টটা মুছে যাবে।\nএটা আর ফেরানো যাবে না। মেলাবেন?')) return;
+  var btn = $('#mergeBtn');
+  btn.disabled = true;
+  showMsg('#mergeMsg','মেলানো হচ্ছে…', true);
+  // আগে সার্ভারে থাকলে সেখানে মেলানো; না থাকলে (হলুদ অ্যাকাউন্ট)
+  // ফোনের বাক্স থেকেই মিলবে। দুটোর একটা হলেই সফল।
+  postToServer({action:'mergeAccounts', name: state.name, phone: state.phone,
+    otherName: otherName, otherPhone: otherPhone})
+  .then(function(data){ return { server: data }; },
+        function(err){ return { serverError: err }; })
+  .then(function(res){
+    var local = mergeLocalAccount(otherName, otherPhone);
+    if(!res.server && !local.found){
+      showMsg('#mergeMsg', (res.serverError && res.serverError.reason)
+        || 'মেলানো যায়নি — নাম ও ফোন নম্বর ঠিক করে আবার চেষ্টা করুন।');
+      return;
+    }
+    showMsg('#mergeMsg','হয়ে গেছে ✓ অন্য অ্যাকাউন্টের হিসাব এই অ্যাকাউন্টে চলে এসেছে।', true);
+    toast('দুটো অ্যাকাউন্ট মিলে গেছে ✓');
+    renderAll();
+    restoreIdentity().then(function(ok){ syncNow(false); });
+  }).then(function(){ btn.disabled = false; });
+});
 // ---------- travel / food forms ----------
 var editingId = null;
 var selectedVehicle = 'রিকশা';
@@ -3297,6 +3399,7 @@ function friendlyError(code, fallback){
   var map = {
     bad_request: 'তথ্যে ভুল আছে',
     identity_mismatch: 'নাম বা ফোন নম্বর মিলছে না',
+    same_account: 'একই অ্যাকাউন্ট মেলানো যাবে না',
     server_error: 'একটু সমস্যা হয়েছে — পরে আবার চেষ্টা হবে'
   };
   return map[code] || fallback || 'যোগাযোগ হয়নি — পরে আবার চেষ্টা হবে';
@@ -4045,6 +4148,8 @@ window.__cte = {
   voucherPdfTitle: voucherPdfTitle,
   displayName: displayName,
   mergeRestored: mergeRestored,
+  mergeLocalAccount: mergeLocalAccount,
+  getBuckets: function(){ return buckets; },
   buildXlsx: buildXlsx,
   openVoucherView: openVoucherView,
   applyReorder: applyReorder,
